@@ -128,8 +128,10 @@ class RolePermissionSeeder extends Seeder
             'upload attachments',
         ]);
 
-        // Viewers have access to reports and analytics only.
+        // Viewers can inspect projects and their task summaries, but remain read-only.
         Role::findByName('Viewer')->syncPermissions([
+            'view projects',
+            'view tasks',
             'view reports',
             'view analytics',
         ]);

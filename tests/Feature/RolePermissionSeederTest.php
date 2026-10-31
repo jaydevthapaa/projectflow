@@ -49,13 +49,13 @@ it('grants work-related permissions to employees', function () {
         ->and($role->hasPermissionTo('review task submissions'))->toBeFalse();
 });
 
-it('restricts viewers to reports and analytics only', function () {
+it('grants viewers read-only project visibility alongside reports and analytics', function () {
     $role = Role::findByName('Viewer');
 
     expect($role->hasPermissionTo('view reports'))->toBeTrue()
         ->and($role->hasPermissionTo('view analytics'))->toBeTrue()
-        ->and($role->hasPermissionTo('view projects'))->toBeFalse()
-        ->and($role->hasPermissionTo('view tasks'))->toBeFalse()
+        ->and($role->hasPermissionTo('view projects'))->toBeTrue()
+        ->and($role->hasPermissionTo('view tasks'))->toBeTrue()
         ->and($role->hasPermissionTo('view users'))->toBeFalse()
         ->and($role->hasPermissionTo('view departments'))->toBeFalse()
         ->and($role->hasPermissionTo('create projects'))->toBeFalse();

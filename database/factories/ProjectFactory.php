@@ -29,6 +29,27 @@ class ProjectFactory extends Factory
         ];
     }
 
+    public function managedBy(User $manager): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'manager_id' => $manager->getKey(),
+        ]);
+    }
+
+    public function onHold(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => ProjectStatus::OnHold,
+        ]);
+    }
+
+    public function cancelled(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => ProjectStatus::Cancelled,
+        ]);
+    }
+
     public function active(): static
     {
         return $this->state(fn(array $attributes) => [

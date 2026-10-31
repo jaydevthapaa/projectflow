@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use App\Enums\ProjectStatus;
-use App\Enums\TaskStatus;
+use App\Services\ProjectProgressService;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 
 class Project extends Model
@@ -67,18 +67,8 @@ class Project extends Model
 
     protected function progressPercentage(): Attribute
     {
-        return Attribute::get(function (): float {
-            $totalTasks = $this->tasks()->count();
-
-            if ($totalTasks === 0) {
-                return 0.0;
-            }
-
-            $completedTasks = $this->tasks()
-                ->where('status', TaskStatus::Completed->value)
-                ->count();
-
-            return round(($completedTasks / $totalTasks) * 100, 2);
-        });
+        return Attribute::get(
+            fn (): float => app(ProjectProgressService::class)->calculate($this)
+        );
     }
 }
