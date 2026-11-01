@@ -66,6 +66,29 @@ class TaskPolicy
     }
 
 
+    /**
+     * Only an active Employee assigned to an In Progress task may submit it.
+     * Resubmissions use the same action after the employee returns the task
+     * from Changes Required to In Progress.
+     */
+    public function submit(User $user, Task $task): bool
+    {
+        if (
+            ! $user->is_active
+            || ! $user->hasRole('Employee')
+            || ! $user->can('submit tasks')
+            || $task->status !== TaskStatus::InProgress
+            || ! $task->project
+            || ! $this->view($user, $task)
+        ) {
+            return false;
+        }
+
+        return $task->assignees()
+            ->whereKey($user->getKey())
+            ->exists();
+    }
+
     public function assign(User $user, Task $task): bool
     {
         if (! $task->project || ! $user->can('assign tasks')) {
@@ -93,9 +116,29 @@ class TaskPolicy
         Task $task,
         TaskStatus $newStatus
     ): bool {
+        // SubmissionService and ApprovalService are the only application
+        // entry points allowed to enter or leave Under Review. This prevents
+        // bypassing submission and approval audit records.
+        if (
+            $newStatus === TaskStatus::UnderReview
+            || $task->status === TaskStatus::UnderReview
+        ) {
+            return false;
+        }
+
         if (! $task->project
             || ! $this->view($user, $task)
             || ! $user->can('change task status')) {
+            return false;
+        }
+
+        // The assigned Employee must resume work after feedback. A Manager or
+        // administrator cannot move a rejected submission back into progress.
+        if (
+            $task->status === TaskStatus::ChangesRequired
+            && $newStatus === TaskStatus::InProgress
+            && ! $user->hasRole('Employee')
+        ) {
             return false;
         }
 
@@ -122,7 +165,7 @@ class TaskPolicy
         // Employees may advance their own work, but cannot approve it.
         $employeeTransitions = match ($task->status) {
             TaskStatus::Assigned => [TaskStatus::InProgress],
-            TaskStatus::InProgress => [TaskStatus::UnderReview],
+            TaskStatus::InProgress => [],
             TaskStatus::ChangesRequired => [TaskStatus::InProgress],
             default => [],
         };

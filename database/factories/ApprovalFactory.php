@@ -24,6 +24,7 @@ class ApprovalFactory extends Factory
                 ApprovalDecision::Approved,
                 ApprovalDecision::ChangesRequested,
             ]),
+            'reviewed_at' => now(),
         ];
     }
 

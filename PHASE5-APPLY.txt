@@ -1,0 +1,21 @@
+PROJECTFLOW PHASE 5 – APPLY INSTRUCTIONS
+
+This is a source overlay, not a full project archive.
+
+1. Confirm your Phase 4 commit is complete and make a backup of the current project.
+2. Extract this ZIP directly into the Laravel project root, preserving folder paths and allowing the included Phase 5 files to overwrite their matching counterparts.
+3. This overlay intentionally does not include or overwrite .env, .git, vendor, node_modules, TaskCommentController.php, TaskStatusHistory.php, or the Phase 4 Task Index Actions files/tests. Keep your existing local fixes in those files.
+4. Run:
+
+   composer dump-autoload
+   php artisan optimize:clear
+   php artisan migrate
+   php artisan route:list --name=approvals
+   php artisan test
+   npm run build
+
+Do not run migrate:fresh. The only database change is a guarded unique index on approvals.task_submission_id. It aborts with an explanatory error if duplicate decisions per submission already exist; it does not delete or rewrite approval history.
+
+The project Manager is the Team Lead. A request for changes uses the existing changes_requested approval decision and changes_required task status. Repeated request-changes/resubmission cycles are supported. No separate terminal Rejected status is introduced.
+
+Submission file uploads are deferred to Phase 6.

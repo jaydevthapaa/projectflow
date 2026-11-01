@@ -65,11 +65,71 @@
                         <div class="mt-3 whitespace-pre-line text-sm leading-6 text-gray-700">{{ $task->description ?: 'No description provided.' }}</div>
                     </div>
 
+                    @if ($canSubmit)
+                        <section class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-gray-200">
+                            <h3 class="text-base font-semibold text-gray-900">Submit work for review</h3>
+                            <p class="mt-1 text-sm text-gray-500">Describe what you completed. Attachments will be available in Phase 6.</p>
+                            <form method="POST" action="{{ route('tasks.submissions.store', $task) }}" class="mt-4 space-y-3">
+                                @csrf
+                                <div>
+                                    <label for="submission-notes" class="mb-1 block text-sm font-medium text-gray-700">Submission notes</label>
+                                    <textarea id="submission-notes" name="notes" rows="5" required minlength="3" maxlength="10000" class="block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500" placeholder="Summarize the work completed and anything the reviewer should check.">{{ old('notes') }}</textarea>
+                                    @error('notes') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                    @error('submission') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Submit for review</button>
+                                </div>
+                            </form>
+                        </section>
+                    @endif
+
+                    <section id="review-timeline" class="scroll-mt-6 rounded-lg bg-white p-6 shadow-sm ring-1 ring-gray-200">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <h3 class="text-base font-semibold text-gray-900">Submission & review timeline</h3>
+                                <p class="mt-1 text-sm text-gray-500">Every submission and reviewer decision is retained.</p>
+                            </div>
+                            <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700">{{ $task->submissions->count() }} submissions</span>
+                        </div>
+
+                        <ol class="mt-5 space-y-5">
+                            @forelse ($task->submissions as $submission)
+                                <li class="relative border-l-2 border-indigo-200 pl-5">
+                                    <span class="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-indigo-600 ring-4 ring-white"></span>
+                                    <p class="text-sm font-semibold text-gray-900">{{ $loop->first ? 'Submitted' : 'Resubmitted' }}</p>
+                                    <p class="mt-1 text-xs text-gray-500">
+                                        {{ $submission->submittedBy?->name ?? 'Former user' }} · {{ $submission->submitted_at?->format('M d, Y g:i A') }}
+                                    </p>
+                                    @if ($submission->notes)
+                                        <p class="mt-2 whitespace-pre-line text-sm leading-6 text-gray-700">{{ $submission->notes }}</p>
+                                    @endif
+
+                                    @foreach ($submission->approvals as $approval)
+                                        <div class="mt-4 border-l-2 {{ $approval->decision === \App\Enums\ApprovalDecision::Approved ? 'border-green-300' : 'border-amber-300' }} pl-5">
+                                            <span class="text-sm font-semibold {{ $approval->decision === \App\Enums\ApprovalDecision::Approved ? 'text-green-700' : 'text-amber-700' }}">
+                                                Reviewed — {{ $approval->decision === \App\Enums\ApprovalDecision::Approved ? 'Approved' : 'Changes requested' }}
+                                            </span>
+                                            <p class="mt-1 text-xs text-gray-500">
+                                                {{ $approval->reviewer?->name ?? 'Former reviewer' }} · {{ $approval->reviewed_at?->format('M d, Y g:i A') }}
+                                            </p>
+                                            @if ($approval->comment)
+                                                <p class="mt-2 whitespace-pre-line text-sm leading-6 text-gray-700">{{ $approval->comment }}</p>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </li>
+                            @empty
+                                <li class="text-sm text-gray-500">No submissions have been made yet.</li>
+                            @endforelse
+                        </ol>
+                    </section>
+
                     <section id="comments" class="scroll-mt-6 rounded-lg bg-white p-6 shadow-sm ring-1 ring-gray-200">
                         <div class="flex items-center justify-between gap-3">
                             <div>
                                 <h3 class="text-base font-semibold text-gray-900">Comments</h3>
-                                <p class="mt-1 text-sm text-gray-500">Discuss progress and mention project participants.</p>
+                                <p class="mt-1 text-sm text-gray-500">Discuss progress and mention project participants with @email@example.com. Mentions are optional.</p>
                             </div>
                             <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700">{{ $task->comments->count() }}</span>
                         </div>
@@ -79,7 +139,7 @@
                                 @csrf
                                 <label for="body" class="mb-1 block text-sm font-medium text-gray-700">Add a comment</label>
                                 <textarea id="body" name="body" rows="4" maxlength="5000" required placeholder="Write a comment. Mention a project participant with @email@example.com" class="block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">{{ old('body') }}</textarea>
-                                @error('body') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                @error('body') <p role="alert" class="mt-1 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{{ $message }}</p> @enderror
                                 <div class="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                     <p class="text-xs text-gray-500">Available mentions: {{ $mentionableUsers->pluck('email')->join(', ') ?: 'No other active project participants' }}</p>
                                     <button type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Post comment</button>

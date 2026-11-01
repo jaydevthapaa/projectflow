@@ -172,6 +172,10 @@ class TaskController extends Controller
                 ->with('changedBy')
                 ->orderBy('created_at')
                 ->orderBy('id'),
+            'submissions' => fn ($submissions) => $submissions
+                ->with(['submittedBy', 'approvals.reviewer'])
+                ->orderBy('submitted_at')
+                ->orderBy('id'),
         ])->loadSum([
             'timeEntries as actual_minutes' => fn ($entries) => $entries
                 ->whereNotNull('ended_at')
@@ -204,6 +208,7 @@ class TaskController extends Controller
             'canUpdate' => Gate::allows('update', $task),
             'canDelete' => Gate::allows('delete', $task),
             'canComment' => Gate::allows('comment', $task),
+            'canSubmit' => Gate::allows('submit', $task),
             'mentionableUsers' => $mentionableUsers,
         ]);
     }

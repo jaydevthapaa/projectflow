@@ -25,6 +25,11 @@
                             {{ __('Tasks') }}
                         </x-nav-link>
                     @endcan
+                    @can('viewAny', \App\Models\TaskSubmission::class)
+                        <x-nav-link :href="route('approvals.pending')" :active="request()->routeIs('approvals.*')">
+                            {{ __('Pending Approvals') }}
+                        </x-nav-link>
+                    @endcan
                 </div>
             </div>
 
@@ -88,6 +93,11 @@
             @can('viewAny', \App\Models\Task::class)
                 <x-responsive-nav-link :href="route('tasks.index')" :active="request()->routeIs('tasks.*')">
                     {{ __('Tasks') }}
+                </x-responsive-nav-link>
+            @endcan
+            @can('viewAny', \App\Models\TaskSubmission::class)
+                <x-responsive-nav-link :href="route('approvals.pending')" :active="request()->routeIs('approvals.*')">
+                    {{ __('Pending Approvals') }}
                 </x-responsive-nav-link>
             @endcan
         </div>

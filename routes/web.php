@@ -7,6 +7,8 @@ use App\Http\Controllers\ProjectMemberController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskStatusController;
 use App\Http\Controllers\TaskCommentController;
+use App\Http\Controllers\TaskSubmissionController;
+use App\Http\Controllers\ApprovalController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\UserController;
 
@@ -28,6 +30,15 @@ Route::middleware('auth')->group(function () {
         ->name('tasks.status.update');
     Route::post('/tasks/{task}/comments', [TaskCommentController::class, 'store'])
         ->name('tasks.comments.store');
+    Route::post('/tasks/{task}/submissions', [TaskSubmissionController::class, 'store'])
+        ->name('tasks.submissions.store');
+
+    Route::get('/approvals/pending', [ApprovalController::class, 'index'])
+        ->name('approvals.pending');
+    Route::post('/approvals/{submission}/approve', [ApprovalController::class, 'approve'])
+        ->name('approvals.approve');
+    Route::post('/approvals/{submission}/request-changes', [ApprovalController::class, 'requestChanges'])
+        ->name('approvals.request-changes');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

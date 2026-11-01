@@ -132,7 +132,7 @@ it('allows employees to view only tasks in projects where they are members', fun
     $this->actingAs($employee)->get(route('tasks.show', $otherTask))->assertForbidden();
 });
 
-it('allows managers to approve or request changes only in their own projects', function () {
+it('prevents managers from bypassing the submission and approval workflow', function () {
     $manager = phase4UserWithRole('Manager');
     $otherManager = phase4UserWithRole('Manager');
     $ownedProject = Project::factory()->create(['manager_id' => $manager->id]);
@@ -142,7 +142,7 @@ it('allows managers to approve or request changes only in their own projects', f
 
     $this->actingAs($manager)->put(route('tasks.status.update', $ownedTask), [
         'status' => TaskStatus::Completed->value,
-    ])->assertRedirect(route('tasks.show', $ownedTask));
+    ])->assertForbidden();
 
     $this->actingAs($manager)->put(route('tasks.status.update', $otherTask), [
         'status' => TaskStatus::Completed->value,
@@ -150,7 +150,7 @@ it('allows managers to approve or request changes only in their own projects', f
 });
 
 
-it('lets employees progress their assigned task through submission and requested changes only', function () {
+it('requires employees to submit work instead of directly moving tasks under review', function () {
     $manager = phase4UserWithRole('Manager');
     $employee = phase4UserWithRole('Employee');
     $project = Project::factory()->create(['manager_id' => $manager->id]);
@@ -164,15 +164,7 @@ it('lets employees progress their assigned task through submission and requested
 
     $this->actingAs($employee)->put(route('tasks.status.update', $task), [
         'status' => TaskStatus::UnderReview->value,
-    ])->assertRedirect(route('tasks.show', $task));
-
-    $this->actingAs($manager)->put(route('tasks.status.update', $task), [
-        'status' => TaskStatus::ChangesRequired->value,
-    ])->assertRedirect(route('tasks.show', $task));
-
-    $this->actingAs($employee)->put(route('tasks.status.update', $task), [
-        'status' => TaskStatus::InProgress->value,
-    ])->assertRedirect(route('tasks.show', $task));
+    ])->assertForbidden();
 
     expect($task->fresh()->status)->toBe(TaskStatus::InProgress);
 });

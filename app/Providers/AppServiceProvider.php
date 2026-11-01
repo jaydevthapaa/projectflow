@@ -5,7 +5,9 @@ namespace App\Providers;
 use App\Models\Project;
 use App\Policies\ProjectPolicy;
 use App\Models\Task;
+use App\Models\TaskSubmission;
 use App\Policies\TaskPolicy;
+use App\Policies\TaskSubmissionPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,5 +28,6 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Project::class, ProjectPolicy::class);
         Gate::policy(Task::class, TaskPolicy::class);
+        Gate::policy(TaskSubmission::class, TaskSubmissionPolicy::class);
     }
 }
