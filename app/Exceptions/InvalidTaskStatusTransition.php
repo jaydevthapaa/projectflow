@@ -9,14 +9,13 @@ class InvalidTaskStatusTransition extends DomainException
 {
     public function __construct(
         TaskStatus $from,
-        TaskStatus $to
+        TaskStatus $to,
+        ?string $reason = null
     ) {
-        parent::__construct(
-            sprintf(
-                'Task status transition from "%s" to "%s" is not allowed.',
-                $from->value,
-                $to->value
-            )
-        );
+        parent::__construct($reason ?? sprintf(
+            'Task status transition from "%s" to "%s" is not allowed.',
+            $from->value,
+            $to->value
+        ));
     }
 }

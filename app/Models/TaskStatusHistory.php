@@ -36,6 +36,10 @@ class TaskStatusHistory extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (self $history): void {
+            $history->created_at ??= now();
+        });
+
         static::updating(function (): void {
             throw new \LogicException(
                 'Task status history records cannot be updated.'

@@ -101,15 +101,20 @@ class Task extends Model
      */
     protected function actualHours(): Attribute
     {
-        return Attribute::get(
-            fn(): float => round(
+        return Attribute::get(function (): float {
+            // Index queries preload this aggregate to avoid one query per row.
+            if (array_key_exists('actual_minutes', $this->attributes)) {
+                return round((float) ($this->attributes['actual_minutes'] ?? 0) / 60, 2);
+            }
+
+            return round(
                 (float) $this->timeEntries()
                     ->whereNotNull('ended_at')
                     ->whereNotNull('total_minutes')
                     ->sum('total_minutes') / 60,
                 2
-            )
-        );
+            );
+        });
     }
 
     public function scopeActive(Builder $query): Builder

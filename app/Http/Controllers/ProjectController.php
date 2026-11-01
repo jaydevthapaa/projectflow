@@ -165,7 +165,7 @@ class ProjectController extends Controller
 
         $tasks = $tab === 'tasks'
             ? $project->tasks()
-                ->with('assignees')
+                ->with(['assignees', 'project'])
                 ->latest()
                 ->paginate(10, ['*'], 'tasks_page')
                 ->withQueryString()

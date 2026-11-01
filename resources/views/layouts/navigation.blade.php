@@ -20,6 +20,11 @@
                             {{ __('Projects') }}
                         </x-nav-link>
                     @endcan
+                    @can('viewAny', \App\Models\Task::class)
+                        <x-nav-link :href="route('tasks.index')" :active="request()->routeIs('tasks.*')">
+                            {{ __('Tasks') }}
+                        </x-nav-link>
+                    @endcan
                 </div>
             </div>
 
@@ -78,6 +83,11 @@
             @can('viewAny', \App\Models\Project::class)
                 <x-responsive-nav-link :href="route('projects.index')" :active="request()->routeIs('projects.*')">
                     {{ __('Projects') }}
+                </x-responsive-nav-link>
+            @endcan
+            @can('viewAny', \App\Models\Task::class)
+                <x-responsive-nav-link :href="route('tasks.index')" :active="request()->routeIs('tasks.*')">
+                    {{ __('Tasks') }}
                 </x-responsive-nav-link>
             @endcan
         </div>

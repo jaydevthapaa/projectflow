@@ -4,6 +4,9 @@ use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMemberController;
+use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaskStatusController;
+use App\Http\Controllers\TaskCommentController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\UserController;
 
@@ -19,6 +22,12 @@ Route::middleware('auth')->group(function () {
     Route::resource('projects', ProjectController::class);
     Route::put('/projects/{project}/members', [ProjectMemberController::class, 'update'])
         ->name('projects.members.update');
+
+    Route::resource('tasks', TaskController::class);
+    Route::put('/tasks/{task}/status', [TaskStatusController::class, 'update'])
+        ->name('tasks.status.update');
+    Route::post('/tasks/{task}/comments', [TaskCommentController::class, 'store'])
+        ->name('tasks.comments.store');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
