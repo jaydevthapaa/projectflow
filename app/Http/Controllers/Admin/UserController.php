@@ -21,20 +21,31 @@ class UserController extends Controller
     {
         Gate::authorize('viewAny', User::class);
 
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+        ]);
+
         $users = User::with(['roles', 'department'])
-            ->when($request->filled('search'), function ($query) use ($request) {
-                $search = $request->string('search')->toString();
+            ->when(filled($filters['search'] ?? null), function ($query) use ($filters) {
+                $search = trim($filters['search']);
 
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%");
                 });
             })
+            ->when(isset($filters['status']), fn ($query) => $query->where(
+                'is_active',
+                $filters['status'] === 'active'
+            ))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
 
-        return view('admin.users.index', compact('users'));
+        $status = $filters['status'] ?? '';
+
+        return view('admin.users.index', compact('users', 'status'));
     }
 
     public function create(): View

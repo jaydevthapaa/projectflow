@@ -1,20 +1,27 @@
-# ProjectFlow Phase 6 – File MIME validation correction
+# ProjectFlow dashboard metric card links patch
+
+This overlay makes each role-specific dashboard metric card a full, keyboard-accessible link. It adds a real overdue-task filter to the task index and an active/inactive account filter to the admin user index, so the two dashboard cards that represent filtered counts open matching result lists.
+
+## Files included
+
+- `resources/views/dashboard.blade.php` — renders each metric card as an accessible full-card anchor with hover/focus feedback.
+- `app/Http/Controllers/TaskController.php` and `app/QueryFilters/TaskFilters.php` — accept and apply `overdue=1` using the existing `Task::overdue()` scope.
+- `resources/views/tasks/index.blade.php` — exposes the overdue-only filter and retains it in query-string navigation.
+- `app/Http/Controllers/Admin/UserController.php` and `resources/views/admin/users/index.blade.php` — support the `status=active|inactive` filter used by Active users.
+- `tests/Feature/DashboardMetricCardsTest.php` — tests card URLs and the two filtered destination pages.
 
 ## Apply
 
-Copy the `app/Http/Requests/Attachments/StoreAttachmentRequest.php` file into the same path in the existing Laravel project, replacing the current file.
+Extract this ZIP into the Laravel project root, merge the files and replace matching files. No migration or package installation is required.
 
-No database migration is required.
-
-## Why
-
-The previous validator relied too heavily on `UploadedFile::getMimeType()`. Fileinfo databases can return different or generic MIME values across Windows and other environments. The updated validator checks the extension together with the actual file signature; it also validates image decodability and ZIP/OOXML container contents.
-
-A file named `fake.pdf` with PNG bytes is rejected because it does not have the PDF signature, regardless of the MIME value returned by the local fileinfo installation.
-
-## Verify
+Run:
 
 ```powershell
-php artisan test --filter=AttachmentUploadTest
+composer dump-autoload
+php artisan optimize:clear
+php artisan test --filter=DashboardMetricCardsTest
 php artisan test
+npm run build
 ```
+
+No database migration is required.

@@ -46,6 +46,10 @@ class TaskFilters
             }
         }
 
+        if (filter_var($filters['overdue'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $query->overdue();
+        }
+
         if (filled($filters['deadline'] ?? null)) {
             $query->whereDate('tasks.deadline', $filters['deadline']);
         }

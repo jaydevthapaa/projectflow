@@ -43,7 +43,7 @@
 
             <form method="GET"
                 action="{{ route('admin.users.index') }}"
-                class="mb-6 flex gap-2">
+                class="mb-6 flex flex-wrap gap-2">
 
                 <input
                     type="search"
@@ -52,13 +52,20 @@
                     placeholder="Search by name or email..."
                     class="w-full max-w-md rounded border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
 
+                <select name="status" aria-label="Filter users by status"
+                    class="rounded border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    <option value="">All account statuses</option>
+                    <option value="active" @selected(($status ?? '') === 'active')>Active users</option>
+                    <option value="inactive" @selected(($status ?? '') === 'inactive')>Inactive users</option>
+                </select>
+
                 <button
                     type="submit"
                     class="rounded bg-gray-800 px-4 py-2 text-white hover:bg-gray-700">
-                    Search
+                    Apply filters
                 </button>
 
-                @if (request('search'))
+                @if (request()->filled('search') || request()->filled('status'))
                 <a href="{{ route('admin.users.index') }}"
                     class="rounded border px-4 py-2 text-gray-700 hover:bg-gray-100">
                     Clear

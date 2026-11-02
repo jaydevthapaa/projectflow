@@ -80,6 +80,10 @@
                         <label for="deadline_to" class="mb-1 block text-sm font-medium text-gray-700">Deadline to</label>
                         <input id="deadline_to" type="date" name="deadline_to" value="{{ $filters['deadline_to'] ?? '' }}" class="block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                     </div>
+                    <div class="flex items-center gap-2 pt-6">
+                        <input id="overdue" name="overdue" type="checkbox" value="1" @checked(filter_var($filters['overdue'] ?? false, FILTER_VALIDATE_BOOLEAN)) class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
+                        <label for="overdue" class="text-sm font-medium text-gray-700">Overdue only</label>
+                    </div>
                     <div class="flex items-end gap-2 md:col-span-3 xl:col-span-4">
                         <button type="submit" class="rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">Apply filters</button>
                         <a href="{{ route('tasks.index') }}" class="rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Clear</a>

@@ -1,0 +1,22 @@
+PHASE 11 – APPLY INSTRUCTIONS
+
+1. Back up the current ProjectFlow Phase 10 project.
+2. Extract this ZIP into the project root. Merge/overwrite matching files.
+3. Run these commands in PowerShell:
+
+   composer dump-autoload
+   php artisan optimize:clear
+   php artisan migrate
+   php artisan db:seed --class=RolePermissionSeeder
+   npm install chart.js@^4.4.7 --save
+   php artisan test
+   npm run build
+
+Run the additive analytics-index migration using php artisan migrate. Do not run migrate:fresh.
+
+The npm install command installs Chart.js and updates package-lock.json. Run it before npm run build.
+
+Dashboard URLs:
+- /dashboard (role-aware dashboard)
+
+Metric definitions and manual checks are documented in PHASE11_IMPLEMENTATION.md.

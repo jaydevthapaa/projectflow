@@ -52,6 +52,7 @@ class TaskController extends Controller
             'employee_id' => ['nullable', 'integer', 'min:1'],
             'status' => ['nullable', Rule::in($statusValues)],
             'priority' => ['nullable', Rule::in($priorityValues)],
+            'overdue' => ['nullable', 'boolean'],
             'deadline' => ['nullable', 'date_format:Y-m-d'],
             'deadline_from' => ['nullable', 'date_format:Y-m-d'],
             'deadline_to' => ['nullable', 'date_format:Y-m-d', function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
