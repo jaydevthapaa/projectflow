@@ -43,8 +43,9 @@
                 </div>
             </div>
 
-            <!-- Desktop notification bell -->
-            <div class="hidden sm:flex sm:items-center sm:ms-4">
+            <!-- Desktop global search and notification bell -->
+            <div class="hidden sm:flex sm:flex-1 sm:items-center sm:justify-end sm:gap-4 sm:ms-4">
+                <x-global-search />
                 <x-notification-bell :unread-count="$navbarUnreadCount" :notifications="$navbarRecentNotifications" />
             </div>
 
@@ -97,6 +98,9 @@
 
     <!-- Responsive Navigation Menu -->
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
+        <div class="px-4 pb-3 pt-3">
+            <x-global-search />
+        </div>
         <div class="pt-2 pb-3 space-y-1">
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}

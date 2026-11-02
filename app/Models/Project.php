@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -40,6 +41,25 @@ class Project extends Model
             'end_date' => 'date',
             'status' => ProjectStatus::class,
         ];
+    }
+
+    /** Scope projects to the same visibility rules enforced by ProjectPolicy. */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if (! $user->can('view projects') || ! $user->hasAnyRole([
+            'Super Admin', 'Manager', 'Employee', 'Viewer',
+        ])) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->hasRole('Employee') && ! $user->hasAnyRole([
+            'Super Admin', 'Manager', 'Viewer',
+        ])) {
+            $query->whereHas('members', fn (Builder $members) => $members
+                ->where('users.id', $user->getKey()));
+        }
+
+        return $query;
     }
 
     public function manager(): BelongsTo

@@ -124,6 +124,27 @@ class Task extends Model
         });
     }
 
+    /** Scope tasks to the same visibility rules enforced by TaskPolicy. */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if (! $user->can('view tasks') || ! $user->hasAnyRole([
+            'Super Admin', 'Manager', 'Employee', 'Viewer',
+        ])) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $query->whereHas('project');
+
+        if ($user->hasRole('Employee') && ! $user->hasAnyRole([
+            'Super Admin', 'Manager', 'Viewer',
+        ])) {
+            $query->whereHas('project.members', fn (Builder $members) => $members
+                ->where('users.id', $user->getKey()));
+        }
+
+        return $query;
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where(

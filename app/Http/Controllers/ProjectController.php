@@ -8,8 +8,10 @@ use App\Events\ProjectAssigned;
 use App\Http\Requests\Projects\StoreProjectRequest;
 use App\Http\Requests\Projects\UpdateProjectRequest;
 use App\Models\Project;
+use App\Models\Department;
 use App\Models\User;
 use App\Services\ProjectProgressService;
+use App\QueryFilters\ProjectFilters;
 use App\Services\ActivityLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -25,16 +27,27 @@ class ProjectController extends Controller
     ) {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, ProjectFilters $projectFilters): View
     {
         Gate::authorize('viewAny', Project::class);
 
+        $statusValues = array_map(
+            fn (ProjectStatus $status) => $status->value,
+            ProjectStatus::cases()
+        );
+
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
-            'status' => ['nullable', Rule::in(array_map(
-                fn (ProjectStatus $status) => $status->value,
-                ProjectStatus::cases()
-            ))],
+            'status' => ['nullable', Rule::in($statusValues)],
+            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
+            'employee_id' => ['nullable', 'integer', 'min:1'],
+            'start_date_from' => ['nullable', 'date_format:Y-m-d'],
+            'start_date_to' => ['nullable', 'date_format:Y-m-d', function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                $from = $request->input('start_date_from');
+                if (filled($from) && $value < $from) {
+                    $fail('The project start-date end must be on or after the start date.');
+                }
+            }],
         ]);
 
         $query = Project::query()
@@ -46,32 +59,9 @@ class ProjectController extends Controller
                     ->where('status', TaskStatus::Completed->value),
             ]);
 
-        // Employees only see projects to which they have been added.
-        if (
-            auth()->user()->hasRole('Employee')
-            && ! auth()->user()->hasAnyRole(['Super Admin', 'Manager', 'Viewer'])
-        ) {
-            $query->whereHas('members', fn ($members) => $members
-                ->where('users.id', auth()->id()));
-        }
-
-        if (! empty($filters['search'])) {
-            $search = trim($filters['search']);
-            $query->where(function ($builder) use ($search): void {
-                $builder->where('name', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            });
-        }
-
-        if (
-            ! empty($filters['status'])
-            && ProjectStatus::tryFrom($filters['status']) !== null
-        ) {
-            $query->where('status', $filters['status']);
-        }
-
-        $projects = $query
-            ->latest()
+        $projects = $projectFilters
+            ->apply($query, $filters, $request->user())
+            ->latest('projects.created_at')
             ->paginate(10)
             ->withQueryString();
 
@@ -83,8 +73,16 @@ class ProjectController extends Controller
         });
 
         $statuses = ProjectStatus::cases();
+        $departments = Department::query()->orderBy('name')->get(['id', 'name']);
+        $employees = $projectFilters->employeeOptions($request->user());
 
-        return view('projects.index', compact('projects', 'statuses', 'filters'));
+        return view('projects.index', compact(
+            'projects',
+            'statuses',
+            'filters',
+            'departments',
+            'employees'
+        ));
     }
 
     public function create(): View

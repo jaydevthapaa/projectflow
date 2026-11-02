@@ -8,6 +8,7 @@ use App\Events\TaskAssigned;
 use App\Http\Requests\Tasks\StoreTaskRequest;
 use App\Http\Requests\Tasks\UpdateTaskRequest;
 use App\Models\Project;
+use App\Models\Department;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\TimeEntry;
@@ -15,6 +16,7 @@ use App\Services\TaskStatusService;
 use App\Services\TaskActivityFeed;
 use App\Services\ActivityLogger;
 use App\Services\TimeEntryService;
+use App\QueryFilters\TaskFilters;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,25 +32,37 @@ class TaskController extends Controller
     ) {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request, TaskFilters $taskFilters): View
     {
         Gate::authorize('viewAny', Task::class);
 
+        $statusValues = array_map(
+            fn (TaskStatus $status) => $status->value,
+            TaskStatus::cases()
+        );
+        $priorityValues = array_map(
+            fn (TaskPriority $priority) => $priority->value,
+            TaskPriority::cases()
+        );
+
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
-            'status' => ['nullable', Rule::in(array_map(
-                fn (TaskStatus $status) => $status->value,
-                TaskStatus::cases()
-            ))],
-            'priority' => ['nullable', Rule::in(array_map(
-                fn (TaskPriority $priority) => $priority->value,
-                TaskPriority::cases()
-            ))],
-            'project_id' => ['nullable', 'integer', 'exists:projects,id'],
+            'project_id' => ['nullable', 'integer', 'min:1'],
+            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
+            'employee_id' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', Rule::in($statusValues)],
+            'priority' => ['nullable', Rule::in($priorityValues)],
+            'deadline' => ['nullable', 'date_format:Y-m-d'],
+            'deadline_from' => ['nullable', 'date_format:Y-m-d'],
+            'deadline_to' => ['nullable', 'date_format:Y-m-d', function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                $from = $request->input('deadline_from');
+                if (filled($from) && $value < $from) {
+                    $fail('The deadline end must be on or after the start date.');
+                }
+            }],
         ]);
 
         $query = Task::query()
-            ->whereHas('project')
             ->with(['project', 'creator', 'assignees'])
             ->withCount('comments')
             ->withSum([
@@ -57,36 +71,26 @@ class TaskController extends Controller
                     ->whereNotNull('total_minutes'),
             ], 'total_minutes');
 
-        if (
-            auth()->user()->hasRole('Employee')
-            && ! auth()->user()->hasAnyRole(['Super Admin', 'Manager', 'Viewer'])
-        ) {
-            $query->whereHas('project.members', fn ($members) => $members
-                ->where('users.id', auth()->id()));
-        }
+        $tasks = $taskFilters
+            ->apply($query, $filters, $request->user())
+            ->latest('tasks.created_at')
+            ->paginate(12)
+            ->withQueryString();
 
-        if (! empty($filters['search'])) {
-            $search = trim($filters['search']);
-            $query->where(fn ($builder) => $builder
-                ->where('title', 'like', "%{$search}%")
-                ->orWhere('description', 'like', "%{$search}%"));
-        }
-
-        foreach (['status', 'priority', 'project_id'] as $field) {
-            if (! empty($filters[$field])) {
-                $query->where($field, $filters[$field]);
-            }
-        }
-
-        $tasks = $query->latest()->paginate(12)->withQueryString();
-
-        $projects = $this->visibleProjectsForFilter();
+        $projects = Project::query()
+            ->visibleTo($request->user())
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        $departments = Department::query()->orderBy('name')->get(['id', 'name']);
+        $employees = $taskFilters->employeeOptions($request->user());
         $statuses = TaskStatus::cases();
         $priorities = TaskPriority::cases();
 
         return view('tasks.index', compact(
             'tasks',
             'projects',
+            'departments',
+            'employees',
             'statuses',
             'priorities',
             'filters'
@@ -369,20 +373,6 @@ class TaskController extends Controller
         return $query->get();
     }
 
-    private function visibleProjectsForFilter()
-    {
-        $query = Project::query()->orderBy('name');
-
-        if (
-            auth()->user()->hasRole('Employee')
-            && ! auth()->user()->hasAnyRole(['Super Admin', 'Manager', 'Viewer'])
-        ) {
-            $query->whereHas('members', fn ($members) => $members
-                ->where('users.id', auth()->id()));
-        }
-
-        return $query->get();
-    }
 
     private function employeesForProjects(array $projectIds)
     {
