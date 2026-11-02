@@ -13,10 +13,17 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use Illuminate\Database\Eloquent\Builder;
+use App\Traits\LogsActivity;
 
 class Task extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, LogsActivity;
+
+    public function activityLogTrackedAttributes(): array
+    {
+        // Status and completion changes are logged by TaskStatusService.
+        return ['project_id', 'created_by', 'title', 'description', 'priority', 'deadline', 'estimated_hours'];
+    }
 
     protected $fillable = [
         'project_id',

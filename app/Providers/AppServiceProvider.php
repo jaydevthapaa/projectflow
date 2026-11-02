@@ -34,6 +34,14 @@ use App\View\Composers\NotificationComposer;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
+use App\Models\ActivityLog;
+use App\Models\Department;
+use App\Models\User;
+use App\Observers\ActivityLogObserver;
+use App\Policies\ActivityLogPolicy;
+use App\Listeners\RecordSuccessfulLogin;
+use App\Listeners\RecordDomainActivity;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -51,11 +59,25 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(ActivityLog::class, ActivityLogPolicy::class);
         Gate::policy(Project::class, ProjectPolicy::class);
         Gate::policy(Task::class, TaskPolicy::class);
         Gate::policy(TaskSubmission::class, TaskSubmissionPolicy::class);
         Gate::policy(TaskAttachment::class, AttachmentPolicy::class);
         Gate::policy(TimeEntry::class, TimeEntryPolicy::class);
+
+        User::observe(ActivityLogObserver::class);
+        Department::observe(ActivityLogObserver::class);
+        Project::observe(ActivityLogObserver::class);
+        Task::observe(ActivityLogObserver::class);
+        TaskAttachment::observe(ActivityLogObserver::class);
+
+        Event::listen(Login::class, RecordSuccessfulLogin::class);
+        Event::listen(\App\Events\TaskSubmitted::class, RecordDomainActivity::class);
+        Event::listen(\App\Events\TaskApproved::class, RecordDomainActivity::class);
+        Event::listen(\App\Events\TaskChangesRequested::class, RecordDomainActivity::class);
+        Event::listen(\App\Events\TaskCommentAdded::class, RecordDomainActivity::class);
+        Event::listen(\App\Events\UserMentioned::class, RecordDomainActivity::class);
 
         Event::listen(TaskAssigned::class, NotifyTaskAssigned::class);
         Event::listen(TaskSubmitted::class, NotifyTaskSubmitted::class);

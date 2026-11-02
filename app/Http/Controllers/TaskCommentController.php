@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Tasks\StoreTaskCommentRequest;
-use App\Models\ActivityLog;
 use App\Events\TaskCommentAdded;
 use App\Events\UserMentioned;
 use App\Models\Task;
@@ -25,17 +24,6 @@ class TaskCommentController extends Controller
             ]);
 
             $mentionedUsers = $mentionParser->sync($comment);
-
-            ActivityLog::create([
-                'user_id' => $request->user()->getKey(),
-                'action' => 'task.comment_added',
-                'subject_type' => Task::class,
-                'subject_id' => $task->getKey(),
-                'properties' => [
-                    'comment_id' => $comment->getKey(),
-                    'mentioned_user_ids' => $mentionedUsers->pluck('id')->map(fn ($id) => (int) $id)->all(),
-                ],
-            ]);
 
             return [$comment->load(['user', 'task.project.manager']), $mentionedUsers];
         });

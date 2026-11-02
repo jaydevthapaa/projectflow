@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -73,7 +74,8 @@ class UserController extends Controller
             'is_active' => ['required', 'boolean'],
         ]);
 
-        DB::transaction(function () use ($validated) {
+        $actor = $request->user();
+        DB::transaction(function () use ($validated, $actor) {
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -83,6 +85,13 @@ class UserController extends Controller
             ]);
 
             $user->assignRole($validated['role']);
+            app(ActivityLogger::class)->record(
+                $actor,
+                'user.role_changed',
+                $user,
+                ['before' => ['roles' => []], 'after' => ['roles' => [$validated['role']]]],
+                $actor->name.' assigned the '.$validated['role'].' role to '.$user->name.'.'
+            );
         });
 
         return redirect()
@@ -148,12 +157,16 @@ class UserController extends Controller
 
         $newRole = $validated['role'];
         $willBeActive = (bool) $validated['is_active'];
+        $previousRoles = $user->getRoleNames()->sort()->values()->all();
+        $actor = $request->user();
 
         DB::transaction(function () use (
             $validated,
             $user,
             $newRole,
-            $willBeActive
+            $willBeActive,
+            $previousRoles,
+            $actor
         ) {
             $isLastActiveSuperAdmin =
                 $user->hasRole('Super Admin')
@@ -189,6 +202,17 @@ class UserController extends Controller
 
             $user->update($data);
             $user->syncRoles([$newRole]);
+
+            $currentRoles = $user->fresh()->getRoleNames()->sort()->values()->all();
+            if ($previousRoles !== $currentRoles) {
+                app(ActivityLogger::class)->record(
+                    $actor,
+                    'user.role_changed',
+                    $user,
+                    ['before' => ['roles' => $previousRoles], 'after' => ['roles' => $currentRoles]],
+                    $actor->name.' changed the roles for '.$user->name.' from '.implode(', ', $previousRoles ?: ['none']).' to '.implode(', ', $currentRoles ?: ['none']).'.'
+                );
+            }
         });
 
         return redirect()

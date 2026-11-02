@@ -307,4 +307,43 @@
             </div>
         </div>
     </div>
+
+            <section id="activity-feed" class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-gray-200">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-semibold text-gray-900">Task activity</h3>
+                        <p class="mt-1 text-sm text-gray-500">Audit trail for changes, assignments, reviews, files and time entries.</p>
+                    </div>
+                    <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700">{{ $activityFeed->count() }} events</span>
+                </div>
+                <ol class="mt-5 space-y-4">
+                    @forelse ($activityFeed as $activity)
+                        <li class="relative border-l-2 border-indigo-100 pl-5">
+                            <span class="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-indigo-500 ring-4 ring-white"></span>
+                            <p class="text-sm font-medium text-gray-900">{{ $activity->description }}</p>
+                            <p class="mt-1 text-xs text-gray-500">
+                                {{ $activity->properties['actor_name'] ?? $activity->user?->name ?? 'System' }}
+                                · {{ $activity->created_at?->format('M d, Y g:i:s A') }}
+                                <span class="ml-1 rounded bg-gray-100 px-1.5 py-0.5">{{ $activity->action }}</span>
+                            </p>
+                            @if (! empty($activity->properties['before']) || ! empty($activity->properties['after']))
+                                <details class="mt-2 text-xs text-gray-600">
+                                    <summary class="cursor-pointer">View changes</summary>
+                                    <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                                        @if (! empty($activity->properties['before']))
+                                            <div><strong>Before</strong><pre class="mt-1 overflow-x-auto rounded bg-gray-50 p-2">{{ json_encode($activity->properties['before'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre></div>
+                                        @endif
+                                        @if (! empty($activity->properties['after']))
+                                            <div><strong>After</strong><pre class="mt-1 overflow-x-auto rounded bg-gray-50 p-2">{{ json_encode($activity->properties['after'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre></div>
+                                        @endif
+                                    </div>
+                                </details>
+                            @endif
+                        </li>
+                    @empty
+                        <li class="text-sm text-gray-500">No task activity has been recorded yet.</li>
+                    @endforelse
+                </ol>
+            </section>
+
 </x-app-layout>

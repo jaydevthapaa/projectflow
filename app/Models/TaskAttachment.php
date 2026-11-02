@@ -6,10 +6,16 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use App\Traits\LogsActivity;
 
 class TaskAttachment extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
+
+    public function activityLogTrackedAttributes(): array
+    {
+        return ['attachable_type', 'attachable_id', 'uploaded_by', 'original_name', 'mime_type', 'size', 'uploaded_at'];
+    }
 
     protected $fillable = [
         'attachable_type',

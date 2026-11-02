@@ -6,7 +6,6 @@ use App\Enums\ApprovalDecision;
 use App\Enums\TaskStatus;
 use App\Events\TaskApproved;
 use App\Events\TaskChangesRequested;
-use App\Models\ActivityLog;
 use App\Models\Approval;
 use App\Models\Task;
 use App\Models\TaskSubmission;
@@ -107,21 +106,6 @@ class ApprovalService
                 $nextStatus,
                 $reviewer
             );
-
-            ActivityLog::create([
-                'user_id' => $reviewer->getKey(),
-                'action' => $decision === ApprovalDecision::Approved
-                    ? 'task.submission_approved'
-                    : 'task.submission_changes_requested',
-                'subject_type' => Task::class,
-                'subject_id' => $lockedTask->getKey(),
-                'properties' => [
-                    'submission_id' => $lockedSubmission->getKey(),
-                    'approval_id' => $approval->getKey(),
-                    'decision' => $decision->value,
-                    'comment' => $comment,
-                ],
-            ]);
 
             return $approval->load([
                 'reviewer',

@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Enums\TaskStatus;
 use App\Exceptions\InvalidTaskStatusTransition;
-use App\Models\ActivityLog;
 use App\Models\Task;
 use App\Models\TaskStatusHistory;
 use App\Models\User;
@@ -12,6 +11,10 @@ use Illuminate\Support\Facades\DB;
 
 class TaskStatusService
 {
+    public function __construct(private readonly ActivityLogger $activityLogger)
+    {
+    }
+
     /**
      * Return the workflow-approved next statuses for a current status.
      * Authorization is intentionally handled by TaskPolicy.
@@ -56,16 +59,10 @@ class TaskStatusService
                 'to_status' => $status->value,
             ]);
 
-            ActivityLog::create([
-                'user_id' => $actor?->getKey(),
-                'action' => 'task.status_initialized',
-                'subject_type' => Task::class,
-                'subject_id' => $task->getKey(),
-                'properties' => [
-                    'from_status' => null,
-                    'to_status' => $status->value,
-                ],
-            ]);
+            $this->activityLogger->record($actor, 'task.status_initialized', $task, [
+                'from_status' => null,
+                'to_status' => $status->value,
+            ], ($actor?->name ?? 'System').' initialized '.$task->activityLogLabel().' in '.str_replace('_', ' ', $status->value).'.');
 
             return $history;
         });
@@ -121,16 +118,13 @@ class TaskStatusService
                 'to_status' => $newStatus->value,
             ]);
 
-            ActivityLog::create([
-                'user_id' => $actor?->getKey(),
-                'action' => 'task.status_changed',
-                'subject_type' => Task::class,
-                'subject_id' => $lockedTask->getKey(),
-                'properties' => [
-                    'from_status' => $oldStatus->value,
-                    'to_status' => $newStatus->value,
-                ],
-            ]);
+            $this->activityLogger->record(
+                $actor,
+                'task.status_changed',
+                $lockedTask,
+                ['from_status' => $oldStatus->value, 'to_status' => $newStatus->value],
+                ($actor?->name ?? 'System').' changed '.$lockedTask->activityLogLabel().' from '.str_replace('_', ' ', $oldStatus->value).' to '.str_replace('_', ' ', $newStatus->value).'.'
+            );
 
             return $lockedTask->refresh();
         });

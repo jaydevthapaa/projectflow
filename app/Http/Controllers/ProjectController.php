@@ -7,10 +7,10 @@ use App\Enums\TaskStatus;
 use App\Events\ProjectAssigned;
 use App\Http\Requests\Projects\StoreProjectRequest;
 use App\Http\Requests\Projects\UpdateProjectRequest;
-use App\Models\ActivityLog;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\ProjectProgressService;
+use App\Services\ActivityLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -116,18 +116,15 @@ class ProjectController extends Controller
             $project = Project::create($validated);
             $project->members()->sync($memberIds);
 
-            ActivityLog::create([
-                'user_id' => auth()->id(),
-                'action' => 'project.created',
-                'subject_type' => Project::class,
-                'subject_id' => $project->getKey(),
-                'properties' => [
-                    'name' => $project->name,
-                    'manager_id' => $project->manager_id,
-                    'member_ids' => array_values($memberIds),
-                ],
-                'created_at' => now(),
-            ]);
+            if ($memberIds !== []) {
+                app(ActivityLogger::class)->record(
+                    auth()->user(),
+                    'project.members_updated',
+                    $project,
+                    ['added_user_ids' => array_values(array_map('intval', $memberIds)), 'removed_user_ids' => []],
+                    auth()->user()->name.' added '.count($memberIds).' member(s) to '.$project->activityLogLabel().'.'
+                );
+            }
 
             return $project;
         });
@@ -215,28 +212,7 @@ class ProjectController extends Controller
         $previousManagerId = (int) $project->manager_id;
 
         DB::transaction(function () use ($project, $validated): void {
-            $before = $project->only([
-                'name',
-                'description',
-                'manager_id',
-                'start_date',
-                'end_date',
-                'status',
-            ]);
-
             $project->update($validated);
-
-            ActivityLog::create([
-                'user_id' => auth()->id(),
-                'action' => 'project.updated',
-                'subject_type' => Project::class,
-                'subject_id' => $project->getKey(),
-                'properties' => [
-                    'before' => $before,
-                    'after' => $project->only(array_keys($before)),
-                ],
-                'created_at' => now(),
-            ]);
         });
 
         $project->refresh()->load('manager');
@@ -258,16 +234,7 @@ class ProjectController extends Controller
         Gate::authorize('delete', $project);
 
         DB::transaction(function () use ($project): void {
-            ActivityLog::create([
-                'user_id' => auth()->id(),
-                'action' => 'project.archived',
-                'subject_type' => Project::class,
-                'subject_id' => $project->getKey(),
-                'properties' => ['name' => $project->name],
-                'created_at' => now(),
-            ]);
-
-            // Soft deletion preserves project data and its task relationships.
+            // The activity observer records the archive without duplicating the event.
             $project->delete();
         });
 

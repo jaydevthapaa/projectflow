@@ -14,6 +14,7 @@ use App\Http\Controllers\TimeEntryController;
 use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\ActivityLogController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -83,6 +84,8 @@ Route::middleware(['auth'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::get('activity-logs', [ActivityLogController::class, 'index'])
+            ->name('activity-logs.index');
         Route::resource('departments', DepartmentController::class);
         Route::resource('users', UserController::class);
     });

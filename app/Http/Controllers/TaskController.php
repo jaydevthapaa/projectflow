@@ -7,12 +7,13 @@ use App\Enums\TaskStatus;
 use App\Events\TaskAssigned;
 use App\Http\Requests\Tasks\StoreTaskRequest;
 use App\Http\Requests\Tasks\UpdateTaskRequest;
-use App\Models\ActivityLog;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\TimeEntry;
 use App\Services\TaskStatusService;
+use App\Services\TaskActivityFeed;
+use App\Services\ActivityLogger;
 use App\Services\TimeEntryService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -138,19 +139,16 @@ class TaskController extends Controller
                     TaskStatus::Assigned,
                     auth()->user()
                 );
-            }
 
-            ActivityLog::create([
-                'user_id' => auth()->id(),
-                'action' => 'task.created',
-                'subject_type' => Task::class,
-                'subject_id' => $task->getKey(),
-                'properties' => [
-                    'project_id' => $task->project_id,
-                    'title' => $task->title,
-                    'assigned_employee_id' => $assigneeId,
-                ],
-            ]);
+                $assignee = User::query()->find($assigneeId);
+                app(ActivityLogger::class)->record(
+                    auth()->user(),
+                    'task.assignee_changed',
+                    $task,
+                    ['before_assignee_ids' => [], 'after_assignee_ids' => [(int) $assigneeId]],
+                    auth()->user()->name.' assigned '.$task->activityLogLabel().' to '.($assignee?->name ?? 'an employee').'.'
+                );
+            }
 
             return $task;
         });
@@ -169,7 +167,7 @@ class TaskController extends Controller
             ->with('success', 'Task created successfully.');
     }
 
-    public function show(Task $task): View
+    public function show(Task $task, TaskActivityFeed $activityFeed): View
     {
         Gate::authorize('view', $task);
 
@@ -252,6 +250,7 @@ class TaskController extends Controller
             'canComment' => Gate::allows('comment', $task),
             'canSubmit' => Gate::allows('submit', $task),
             'mentionableUsers' => $mentionableUsers,
+            'activityFeed' => $activityFeed->forTask($task),
         ]);
     }
 
@@ -280,13 +279,6 @@ class TaskController extends Controller
         unset($data['assigned_employee_id']);
 
         $result = DB::transaction(function () use ($task, $data, $assigneeId, $assigneeProvided): array {
-            $before = $task->only([
-                'title',
-                'description',
-                'priority',
-                'deadline',
-                'estimated_hours',
-            ]);
             $previousAssigneeIds = $task->assignees()->pluck('users.id')->map(fn ($id) => (int) $id)->all();
 
             $task->update($data);
@@ -305,16 +297,22 @@ class TaskController extends Controller
             }
 
             if ($assignmentChanged) {
-                ActivityLog::create([
-                    'user_id' => auth()->id(),
-                    'action' => 'task.assignee_changed',
-                    'subject_type' => Task::class,
-                    'subject_id' => $task->getKey(),
-                    'properties' => [
+                $beforeNames = User::query()->whereIn('id', $previousAssigneeIds)->orderBy('name')->pluck('name')->all();
+                $afterNames = User::query()->whereIn('id', $newAssigneeIds)->orderBy('name')->pluck('name')->all();
+                $description = auth()->user()->name.' changed assignees for '.$task->activityLogLabel().' from '.($beforeNames ? implode(', ', $beforeNames) : 'Unassigned').' to '.($afterNames ? implode(', ', $afterNames) : 'Unassigned').'.';
+
+                app(ActivityLogger::class)->record(
+                    auth()->user(),
+                    'task.assignee_changed',
+                    $task,
+                    [
                         'before_assignee_ids' => $previousAssigneeIds,
                         'after_assignee_ids' => $newAssigneeIds,
+                        'before_assignee_names' => $beforeNames,
+                        'after_assignee_names' => $afterNames,
                     ],
-                ]);
+                    $description
+                );
             }
 
             // Assigning the first employee advances Backlog to Assigned.
@@ -328,17 +326,6 @@ class TaskController extends Controller
                     auth()->user()
                 );
             }
-
-            ActivityLog::create([
-                'user_id' => auth()->id(),
-                'action' => 'task.updated',
-                'subject_type' => Task::class,
-                'subject_id' => $task->getKey(),
-                'properties' => [
-                    'before' => $before,
-                    'after' => $task->fresh()->only(array_keys($before)),
-                ],
-            ]);
 
             return [
                 'task' => $task->fresh(['project']),
@@ -363,14 +350,6 @@ class TaskController extends Controller
         Gate::authorize('delete', $task);
 
         DB::transaction(function () use ($task): void {
-            ActivityLog::create([
-                'user_id' => auth()->id(),
-                'action' => 'task.archived',
-                'subject_type' => Task::class,
-                'subject_id' => $task->getKey(),
-                'properties' => ['title' => $task->title],
-            ]);
-
             $task->delete();
         });
 

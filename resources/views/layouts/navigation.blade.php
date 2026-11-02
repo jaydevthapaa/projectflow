@@ -35,6 +35,11 @@
                             {{ __('Pending Approvals') }}
                         </x-nav-link>
                     @endcan
+                    @can('viewAny', \App\Models\ActivityLog::class)
+                        <x-nav-link :href="route('admin.activity-logs.index')" :active="request()->routeIs('admin.activity-logs.*')">
+                            {{ __('Activity Logs') }}
+                        </x-nav-link>
+                    @endcan
                 </div>
             </div>
 
@@ -114,6 +119,11 @@
             @can('viewAny', \App\Models\TaskSubmission::class)
                 <x-responsive-nav-link :href="route('approvals.pending')" :active="request()->routeIs('approvals.*')">
                     {{ __('Pending Approvals') }}
+                </x-responsive-nav-link>
+            @endcan
+            @can('viewAny', \App\Models\ActivityLog::class)
+                <x-responsive-nav-link :href="route('admin.activity-logs.index')" :active="request()->routeIs('admin.activity-logs.*')">
+                    {{ __('Activity Logs') }}
                 </x-responsive-nav-link>
             @endcan
         </div>

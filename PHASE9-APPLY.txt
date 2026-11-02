@@ -1,0 +1,20 @@
+ProjectFlow Phase 9 – Apply Instructions
+
+1. Back up your Phase 8 project first.
+2. Extract this ZIP into the project root and merge/overwrite the listed files.
+3. No database migration is required. Phase 2 already created activity_logs.
+4. Run:
+
+   composer dump-autoload
+   php artisan optimize:clear
+   php artisan route:list --name=admin.activity-logs
+   php artisan test
+   npm run build
+
+5. Log in as Super Admin and inspect /admin/activity-logs.
+6. Verify managers, employees and viewers receive 403 responses for that page.
+7. Confirm the Task details page shows the Task activity feed.
+
+Do not run migrate:fresh. Activity logs are application-level append-only: the model blocks ordinary Eloquent update/delete operations and the UI exposes no edit/delete routes. A database administrator with direct SQL access can still alter rows; database-level tamper evidence is not provided.
+
+The archive excludes .env, .git, vendor and node_modules. The project source snapshot used to prepare it did not include vendor dependencies, so Pest tests must be executed in your local application.

@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Enums\TaskStatus;
 use App\Events\TaskSubmitted;
-use App\Models\ActivityLog;
 use App\Models\Task;
 use App\Models\TaskSubmission;
 use App\Models\User;
@@ -55,16 +54,6 @@ class SubmissionService
                 TaskStatus::UnderReview,
                 $submitter
             );
-
-            ActivityLog::create([
-                'user_id' => $submitter->getKey(),
-                'action' => 'task.submitted_for_review',
-                'subject_type' => Task::class,
-                'subject_id' => $lockedTask->getKey(),
-                'properties' => [
-                    'submission_id' => $submission->getKey(),
-                ],
-            ]);
 
             return $submission->load(['submittedBy', 'task.project.manager']);
         });

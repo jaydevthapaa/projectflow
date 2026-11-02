@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\ActivityLog;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -337,12 +336,12 @@ class TimeEntryService
 
     private function log(User $actor, TimeEntry $entry, string $action, array $properties): void
     {
-        ActivityLog::query()->create([
-            'user_id' => $actor->getKey(),
-            'action' => $action,
-            'subject_type' => TimeEntry::class,
-            'subject_id' => $entry->getKey(),
-            'properties' => $properties,
-        ]);
+        app(ActivityLogger::class)->record(
+            $actor,
+            $action,
+            $entry,
+            $properties,
+            $actor->name.' '.str_replace(['time_entry.', '_'], ['', ' '], $action).' for Task #'.$entry->task_id.'.'
+        );
     }
 }

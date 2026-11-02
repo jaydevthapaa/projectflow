@@ -13,9 +13,16 @@ use App\Enums\ProjectStatus;
 use App\Services\ProjectProgressService;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 
+use App\Traits\LogsActivity;
+
 class Project extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, LogsActivity;
+
+    public function activityLogTrackedAttributes(): array
+    {
+        return ['name', 'description', 'manager_id', 'start_date', 'end_date', 'status'];
+    }
 
     protected $fillable = [
         'name',
