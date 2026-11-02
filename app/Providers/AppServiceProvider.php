@@ -6,8 +6,10 @@ use App\Models\Project;
 use App\Policies\ProjectPolicy;
 use App\Models\Task;
 use App\Models\TaskSubmission;
+use App\Models\TaskAttachment;
 use App\Policies\TaskPolicy;
 use App\Policies\TaskSubmissionPolicy;
+use App\Policies\AttachmentPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -29,5 +31,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Project::class, ProjectPolicy::class);
         Gate::policy(Task::class, TaskPolicy::class);
         Gate::policy(TaskSubmission::class, TaskSubmissionPolicy::class);
+        Gate::policy(TaskAttachment::class, AttachmentPolicy::class);
     }
 }

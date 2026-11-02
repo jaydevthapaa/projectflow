@@ -65,6 +65,17 @@
                         <div class="mt-3 whitespace-pre-line text-sm leading-6 text-gray-700">{{ $task->description ?: 'No description provided.' }}</div>
                     </div>
 
+                    <section class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-gray-200">
+                        <div class="flex items-center justify-between gap-3">
+                            <div><h3 class="text-base font-semibold text-gray-900">Task files</h3><p class="mt-1 text-sm text-gray-500">Private files attached to this task.</p></div>
+                            <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-700">{{ $task->attachments->count() }}</span>
+                        </div>
+                        @can('create', [\App\Models\TaskAttachment::class, $task])
+                            <x-attachments.upload-form :action="route('tasks.attachments.store', $task)" />
+                        @endcan
+                        <div class="mt-4"><x-attachments.file-list :attachments="$task->attachments" /></div>
+                    </section>
+
                     @if ($canSubmit)
                         <section class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-gray-200">
                             <h3 class="text-base font-semibold text-gray-900">Submit work for review</h3>
@@ -103,6 +114,12 @@
                                     </p>
                                     @if ($submission->notes)
                                         <p class="mt-2 whitespace-pre-line text-sm leading-6 text-gray-700">{{ $submission->notes }}</p>
+                                    @endif
+                                    @can('create', [\App\Models\TaskAttachment::class, $submission])
+                                        <x-attachments.upload-form :action="route('submissions.attachments.store', $submission)" label="Add files to this submission" />
+                                    @endcan
+                                    @if ($submission->attachments->isNotEmpty())
+                                        <div class="mt-3 rounded-md bg-gray-50 px-3"><x-attachments.file-list :attachments="$submission->attachments" /></div>
                                     @endif
 
                                     @foreach ($submission->approvals as $approval)
@@ -165,6 +182,12 @@
                                             @endforeach
                                         </div>
                                     @endif
+                                    @if ($comment->attachments->isNotEmpty())
+                                        <div class="mt-3 rounded-md bg-gray-50 px-3"><x-attachments.file-list :attachments="$comment->attachments" /></div>
+                                    @endif
+                                    @can('create', [\App\Models\TaskAttachment::class, $comment])
+                                        <x-attachments.upload-form :action="route('comments.attachments.store', $comment)" label="Attach files to this comment" />
+                                    @endcan
                                 </article>
                             @empty
                                 <p class="py-8 text-center text-sm text-gray-500">No comments yet.</p>

@@ -21,7 +21,11 @@ class TaskAttachmentFactory extends Factory
             'attachable_id' => Task::factory(),
             'uploaded_by' => User::factory(),
             'path' => 'attachments/' . fake()->uuid() . '.pdf',
-            'disk' => 'public',
+            'disk' => 'private',
+            'original_name' => fake()->word().'.pdf',
+            'mime_type' => 'application/pdf',
+            'size' => fake()->numberBetween(1024, 500000),
+            'uploaded_at' => now(),
         ];
     }
 }

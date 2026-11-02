@@ -17,7 +17,19 @@ class TaskAttachment extends Model
         'uploaded_by',
         'path',
         'disk',
+        'original_name',
+        'mime_type',
+        'size',
+        'uploaded_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'size' => 'integer',
+            'uploaded_at' => 'datetime',
+        ];
+    }
 
     public function attachable(): MorphTo
     {

@@ -62,4 +62,23 @@ class ProjectPolicy
         return $user->hasRole('Super Admin')
             && $user->can('delete projects');
     }
+
+    public function uploadAttachment(User $user, Project $project): bool
+    {
+        if (! $user->is_active || ! $user->can('upload attachments')
+            || ! $this->view($user, $project)) {
+            return false;
+        }
+
+        if ($user->hasRole('Super Admin')) {
+            return true;
+        }
+
+        if ($user->hasRole('Manager')) {
+            return (int) $project->manager_id === (int) $user->getKey();
+        }
+
+        return $user->hasRole('Employee')
+            && $project->members()->whereKey($user->getKey())->exists();
+    }
 }

@@ -193,4 +193,23 @@ class TaskPolicy
 
         return $user->hasRole('Employee');
     }
+
+    public function uploadAttachment(User $user, Task $task): bool
+    {
+        if (! $user->is_active || ! $user->can('upload attachments')
+            || ! $this->view($user, $task)) {
+            return false;
+        }
+
+        if ($user->hasRole('Super Admin')) {
+            return true;
+        }
+
+        if ($user->hasRole('Manager')) {
+            return (int) $task->project?->manager_id === (int) $user->getKey();
+        }
+
+        return $user->hasRole('Employee')
+            && $task->assignees()->whereKey($user->getKey())->exists();
+    }
 }

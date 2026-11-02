@@ -151,7 +151,7 @@ class ProjectController extends Controller
             'members' => fn ($members) => $members
                 ->with('department')
                 ->orderBy('name'),
-            'attachments.uploader',
+            'attachments' => fn ($attachments) => $attachments->with('uploader')->latest('uploaded_at')->latest('id'),
         ])->loadCount('tasks')
             ->loadCount([
                 'tasks as completed_tasks_count' => fn ($tasks) => $tasks

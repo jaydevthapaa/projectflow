@@ -9,6 +9,7 @@ use App\Http\Controllers\TaskStatusController;
 use App\Http\Controllers\TaskCommentController;
 use App\Http\Controllers\TaskSubmissionController;
 use App\Http\Controllers\ApprovalController;
+use App\Http\Controllers\AttachmentController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\UserController;
 
@@ -32,6 +33,19 @@ Route::middleware('auth')->group(function () {
         ->name('tasks.comments.store');
     Route::post('/tasks/{task}/submissions', [TaskSubmissionController::class, 'store'])
         ->name('tasks.submissions.store');
+
+    Route::post('/projects/{project}/attachments', [AttachmentController::class, 'storeForProject'])
+        ->name('projects.attachments.store');
+    Route::post('/tasks/{task}/attachments', [AttachmentController::class, 'storeForTask'])
+        ->name('tasks.attachments.store');
+    Route::post('/comments/{comment}/attachments', [AttachmentController::class, 'storeForComment'])
+        ->name('comments.attachments.store');
+    Route::post('/submissions/{submission}/attachments', [AttachmentController::class, 'storeForSubmission'])
+        ->name('submissions.attachments.store');
+    Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])
+        ->name('attachments.download');
+    Route::delete('/attachments/{attachment}', [AttachmentController::class, 'destroy'])
+        ->name('attachments.destroy');
 
     Route::get('/approvals/pending', [ApprovalController::class, 'index'])
         ->name('approvals.pending');

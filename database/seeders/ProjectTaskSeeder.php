@@ -309,28 +309,30 @@ class ProjectTaskSeeder extends Seeder
             );
 
             /*
-             * 11. Create an actual demo attachment file and its record.
+             * 11. Create one private demo attachment when the task has none.
+             * Existing public-disk records are intentionally left for the
+             * attachments:secure-legacy command to migrate safely.
              */
-            $path = 'demo-attachments/project-brief.txt';
+            $hasDemoAttachment = TaskAttachment::query()
+                ->where('attachable_type', Task::class)
+                ->where('attachable_id', $briefTask->id)
+                ->exists();
 
-            if (! Storage::disk('public')->exists($path)) {
-                Storage::disk('public')->put(
-                    $path,
-                    "ProjectFlow demo attachment\nProject brief sample."
-                );
-            }
+            if (! $hasDemoAttachment) {
+                $path = 'demo-attachments/project-brief.pdf';
+                $contents = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF";
+                Storage::disk('private')->put($path, $contents);
 
-            TaskAttachment::firstOrCreate(
-                [
-                    'attachable_type' => Task::class,
-                    'attachable_id' => $briefTask->id,
-                    'path' => $path,
-                    'disk' => 'public',
-                ],
-                [
+                $briefTask->attachments()->create([
                     'uploaded_by' => $employee->id,
-                ]
-            );
+                    'path' => $path,
+                    'disk' => 'private',
+                    'original_name' => 'project-brief.pdf',
+                    'mime_type' => 'application/pdf',
+                    'size' => strlen($contents),
+                    'uploaded_at' => now(),
+                ]);
+            }
         });
     }
 }

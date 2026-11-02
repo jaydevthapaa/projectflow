@@ -164,16 +164,18 @@ class TaskController extends Controller
             'project.manager',
             'creator',
             'assignees',
+            'attachments' => fn ($attachments) => $attachments->with('uploader')->latest('uploaded_at')->latest('id'),
             'comments' => fn ($comments) => $comments->with([
                 'user',
                 'mentions.mentionedUser',
+                'attachments.uploader',
             ])->orderBy('created_at'),
             'statusHistory' => fn ($history) => $history
                 ->with('changedBy')
                 ->orderBy('created_at')
                 ->orderBy('id'),
             'submissions' => fn ($submissions) => $submissions
-                ->with(['submittedBy', 'approvals.reviewer'])
+                ->with(['submittedBy', 'approvals.reviewer', 'attachments.uploader'])
                 ->orderBy('submitted_at')
                 ->orderBy('id'),
         ])->loadSum([
