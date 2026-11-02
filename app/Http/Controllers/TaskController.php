@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
+use App\Events\TaskAssigned;
 use App\Http\Requests\Tasks\StoreTaskRequest;
 use App\Http\Requests\Tasks\UpdateTaskRequest;
 use App\Models\ActivityLog;
@@ -154,6 +155,15 @@ class TaskController extends Controller
             return $task;
         });
 
+        if ($assigneeId) {
+            $task->load('project');
+            $assignee = User::query()->find($assigneeId);
+
+            if ($assignee) {
+                TaskAssigned::dispatch($task, $assignee, $request->user());
+            }
+        }
+
         return redirect()
             ->route('tasks.show', $task)
             ->with('success', 'Task created successfully.');
@@ -269,7 +279,7 @@ class TaskController extends Controller
             : $task->assignees()->first()?->getKey();
         unset($data['assigned_employee_id']);
 
-        DB::transaction(function () use ($task, $data, $assigneeId, $assigneeProvided): void {
+        $result = DB::transaction(function () use ($task, $data, $assigneeId, $assigneeProvided): array {
             $before = $task->only([
                 'title',
                 'description',
@@ -285,6 +295,7 @@ class TaskController extends Controller
                 ? ($assigneeId ? [(int) $assigneeId] : [])
                 : $previousAssigneeIds;
             $assignmentChanged = $previousAssigneeIds !== $newAssigneeIds;
+            $newlyAssignedIds = array_values(array_diff($newAssigneeIds, $previousAssigneeIds));
 
             if ($assigneeProvided && $assignmentChanged) {
                 Gate::authorize('assign', $task);
@@ -328,7 +339,19 @@ class TaskController extends Controller
                     'after' => $task->fresh()->only(array_keys($before)),
                 ],
             ]);
+
+            return [
+                'task' => $task->fresh(['project']),
+                'newly_assigned_ids' => $newlyAssignedIds,
+            ];
         });
+
+        foreach ($result['newly_assigned_ids'] as $newAssigneeId) {
+            $assignee = User::query()->find($newAssigneeId);
+            if ($assignee) {
+                TaskAssigned::dispatch($result['task'], $assignee, $request->user());
+            }
+        }
 
         return redirect()
             ->route('tasks.show', $task)

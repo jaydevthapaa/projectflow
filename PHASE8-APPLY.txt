@@ -1,0 +1,25 @@
+PROJECTFLOW PHASE 8 – APPLY AND RUN LOCALLY
+
+1. Merge this overlay into the ProjectFlow root (do not replace .env, .git, vendor or node_modules).
+2. Ensure .env has:
+   APP_TIMEZONE=Asia/Kathmandu
+   QUEUE_CONNECTION=database
+   MAIL_MAILER=log
+3. Run:
+   composer dump-autoload
+   php artisan optimize:clear
+   php artisan migrate
+   php artisan route:list --name=notifications
+   php artisan schedule:list
+   php artisan test
+   npm run build
+4. Terminal 1 (queue worker):
+   php artisan queue:work database --queue=default --tries=3 --timeout=90
+5. Terminal 2 (scheduler):
+   php artisan schedule:work
+6. Local mail is logged to storage/logs/laravel.log when MAIL_MAILER=log.
+7. Do not run php artisan migrate:fresh.
+
+Deadline dates are SQL DATE values and are interpreted as 11:59:59 PM in APP_TIMEZONE.
+The reminder table's unique constraint prevents repeated reminders for the same task,
+recipient, reminder type and deadline date.

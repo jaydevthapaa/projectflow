@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\TaskStatus;
+use App\Events\TaskSubmitted;
 use App\Models\ActivityLog;
 use App\Models\Task;
 use App\Models\TaskSubmission;
@@ -30,7 +31,7 @@ class SubmissionService
             ]);
         }
 
-        return DB::transaction(function () use ($task, $submitter, $notes): TaskSubmission {
+        $submission = DB::transaction(function () use ($task, $submitter, $notes): TaskSubmission {
             $lockedTask = Task::query()
                 ->lockForUpdate()
                 ->findOrFail($task->getKey());
@@ -65,7 +66,11 @@ class SubmissionService
                 ],
             ]);
 
-            return $submission->load('submittedBy');
+            return $submission->load(['submittedBy', 'task.project.manager']);
         });
+
+        TaskSubmitted::dispatch($submission);
+
+        return $submission;
     }
 }

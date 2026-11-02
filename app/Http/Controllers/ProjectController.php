@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ProjectStatus;
 use App\Enums\TaskStatus;
+use App\Events\ProjectAssigned;
 use App\Http\Requests\Projects\StoreProjectRequest;
 use App\Http\Requests\Projects\UpdateProjectRequest;
 use App\Models\ActivityLog;
@@ -131,6 +132,12 @@ class ProjectController extends Controller
             return $project;
         });
 
+        $project->load('manager');
+
+        if ($project->manager && ! $project->manager->is(auth()->user())) {
+            ProjectAssigned::dispatch($project, $project->manager, auth()->user());
+        }
+
         return redirect()
             ->route('projects.show', $project)
             ->with('success', 'Project created successfully.');
@@ -205,6 +212,8 @@ class ProjectController extends Controller
     ): RedirectResponse {
         $validated = $request->validated();
 
+        $previousManagerId = (int) $project->manager_id;
+
         DB::transaction(function () use ($project, $validated): void {
             $before = $project->only([
                 'name',
@@ -229,6 +238,15 @@ class ProjectController extends Controller
                 'created_at' => now(),
             ]);
         });
+
+        $project->refresh()->load('manager');
+        if (
+            $project->manager
+            && (int) $project->manager_id !== $previousManagerId
+            && ! $project->manager->is(auth()->user())
+        ) {
+            ProjectAssigned::dispatch($project, $project->manager, auth()->user());
+        }
 
         return redirect()
             ->route('projects.show', $project)

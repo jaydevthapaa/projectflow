@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Enums\ApprovalDecision;
 use App\Enums\TaskStatus;
+use App\Events\TaskApproved;
+use App\Events\TaskChangesRequested;
 use App\Models\ActivityLog;
 use App\Models\Approval;
 use App\Models\Task;
@@ -58,7 +60,7 @@ class ApprovalService
         ApprovalDecision $decision,
         ?string $comment
     ): Approval {
-        return DB::transaction(function () use (
+        $approval = DB::transaction(function () use (
             $submission,
             $reviewer,
             $decision,
@@ -121,7 +123,19 @@ class ApprovalService
                 ],
             ]);
 
-            return $approval->load('reviewer', 'taskSubmission');
+            return $approval->load([
+                'reviewer',
+                'taskSubmission.submittedBy',
+                'taskSubmission.task.project.manager',
+            ]);
         });
+
+        if ($decision === ApprovalDecision::Approved) {
+            TaskApproved::dispatch($approval);
+        } else {
+            TaskChangesRequested::dispatch($approval);
+        }
+
+        return $approval;
     }
 }
