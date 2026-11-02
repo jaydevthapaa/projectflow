@@ -10,6 +10,7 @@ use App\Http\Controllers\TaskCommentController;
 use App\Http\Controllers\TaskSubmissionController;
 use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\TimeEntryController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\UserController;
 
@@ -27,6 +28,20 @@ Route::middleware('auth')->group(function () {
         ->name('projects.members.update');
 
     Route::resource('tasks', TaskController::class);
+
+    Route::get('/my-time', [TimeEntryController::class, 'myTime'])->name('my-time');
+    Route::get('/projects/{project}/time-entries', [TimeEntryController::class, 'projectIndex'])
+        ->name('projects.time-entries.index');
+    Route::post('/tasks/{task}/time-entries/start', [TimeEntryController::class, 'start'])
+        ->name('tasks.time-entries.start');
+    Route::post('/time-entries/manual', [TimeEntryController::class, 'storeManual'])
+        ->name('time-entries.manual.store');
+    Route::post('/time-entries/{timeEntry}/stop', [TimeEntryController::class, 'stop'])
+        ->name('time-entries.stop');
+    Route::put('/time-entries/{timeEntry}', [TimeEntryController::class, 'update'])
+        ->name('time-entries.update');
+    Route::delete('/time-entries/{timeEntry}', [TimeEntryController::class, 'destroy'])
+        ->name('time-entries.destroy');
     Route::put('/tasks/{task}/status', [TaskStatusController::class, 'update'])
         ->name('tasks.status.update');
     Route::post('/tasks/{task}/comments', [TaskCommentController::class, 'store'])

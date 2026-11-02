@@ -81,4 +81,18 @@ class ProjectPolicy
         return $user->hasRole('Employee')
             && $project->members()->whereKey($user->getKey())->exists();
     }
+
+    public function viewTimeEntries(User $user, Project $project): bool
+    {
+        if (! $user->is_active || ! $user->can('view time entries')) {
+            return false;
+        }
+
+        if ($user->hasRole('Super Admin')) {
+            return true;
+        }
+
+        return $user->hasRole('Manager')
+            && (int) $project->manager_id === (int) $user->getKey();
+    }
 }

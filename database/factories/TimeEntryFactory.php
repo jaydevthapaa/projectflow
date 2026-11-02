@@ -24,6 +24,7 @@ class TimeEntryFactory extends Factory
             ),
             'ended_at' => null,
             'break_minutes' => fake()->numberBetween(0, 20),
+            'notes' => fake()->optional()->sentence(),
         ];
     }
 

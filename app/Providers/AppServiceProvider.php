@@ -10,6 +10,8 @@ use App\Models\TaskAttachment;
 use App\Policies\TaskPolicy;
 use App\Policies\TaskSubmissionPolicy;
 use App\Policies\AttachmentPolicy;
+use App\Policies\TimeEntryPolicy;
+use App\Models\TimeEntry;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -32,5 +34,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Task::class, TaskPolicy::class);
         Gate::policy(TaskSubmission::class, TaskSubmissionPolicy::class);
         Gate::policy(TaskAttachment::class, AttachmentPolicy::class);
+        Gate::policy(TimeEntry::class, TimeEntryPolicy::class);
     }
 }

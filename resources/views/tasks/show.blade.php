@@ -60,6 +60,68 @@
                         @endif
                     </div>
 
+                    <section class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-gray-200">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <h3 class="text-base font-semibold text-gray-900">Time tracking</h3>
+                                <p class="mt-1 text-sm text-gray-500">Track focused work or add a completed manual entry from My Time.</p>
+                            </div>
+                            <a href="{{ route('my-time') }}" class="text-sm font-medium text-indigo-700 hover:text-indigo-900">My Time</a>
+                        </div>
+
+                        @if ($canTrackTime)
+                            @if ($activeTimer && (int) $activeTimer->task_id === (int) $task->getKey())
+                                <form method="POST" action="{{ route('time-entries.stop', $activeTimer) }}" class="mt-4 space-y-3 rounded-md border border-indigo-100 bg-indigo-50 p-4">
+                                    @csrf
+                                    <p class="text-sm font-semibold text-indigo-900">Timer running since {{ $activeTimer->started_at->format('M d, g:i A') }}</p>
+                                    <div class="grid gap-3 sm:grid-cols-2">
+                                        <div>
+                                            <label for="stop-break-minutes" class="mb-1 block text-sm font-medium text-gray-700">Break minutes</label>
+                                            <input id="stop-break-minutes" name="break_minutes" type="number" min="0" max="1440" value="0" required class="block w-full rounded-md border-gray-300 text-sm">
+                                        </div>
+                                        <div>
+                                            <label for="stop-time-notes" class="mb-1 block text-sm font-medium text-gray-700">Notes (optional)</label>
+                                            <input id="stop-time-notes" name="notes" type="text" maxlength="2000" class="block w-full rounded-md border-gray-300 text-sm" placeholder="What did you work on?">
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Stop timer</button>
+                                </form>
+                            @elseif ($activeTimer)
+                                <div class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                                    You already have a timer running for <a class="font-semibold underline" href="{{ route('tasks.show', $activeTimer->task) }}">{{ $activeTimer->task?->title ?? 'another task' }}</a>. Stop it before starting another timer.
+                                </div>
+                            @else
+                                <form method="POST" action="{{ route('tasks.time-entries.start', $task) }}" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+                                    @csrf
+                                    <div class="flex-1">
+                                        <label for="timer-notes" class="mb-1 block text-sm font-medium text-gray-700">Timer notes (optional)</label>
+                                        <input id="timer-notes" name="notes" type="text" maxlength="2000" class="block w-full rounded-md border-gray-300 text-sm" placeholder="Describe your work">
+                                    </div>
+                                    <button type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Start timer</button>
+                                </form>
+                            @endif
+                        @endif
+
+                        @if ($timeEntries->isNotEmpty())
+                            <div class="mt-5 border-t border-gray-100 pt-4">
+                                <h4 class="text-sm font-semibold text-gray-900">Recorded time on this task</h4>
+                                <div class="mt-3 space-y-3">
+                                    @foreach ($timeEntries as $entry)
+                                        <div class="flex flex-wrap items-start justify-between gap-2 text-sm">
+                                            <div>
+                                                <p class="font-medium text-gray-800">{{ $entry->user?->name ?? 'Former user' }} · {{ $entry->started_at->format('M d, Y g:i A') }}</p>
+                                                <p class="mt-1 text-xs text-gray-500">{{ $entry->notes ?: 'No notes' }}</p>
+                                            </div>
+                                            <span class="font-semibold text-gray-900">{{ $entry->total_minutes !== null ? number_format($entry->total_minutes / 60, 2).' h' : 'Running' }}</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @elseif (! $canTrackTime)
+                            <p class="mt-4 text-sm text-gray-500">No time entries are visible to your account for this task.</p>
+                        @endif
+                    </section>
+
                     <div class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-gray-200">
                         <h3 class="text-base font-semibold text-gray-900">Description</h3>
                         <div class="mt-3 whitespace-pre-line text-sm leading-6 text-gray-700">{{ $task->description ?: 'No description provided.' }}</div>
@@ -203,8 +265,16 @@
                             <div><dt class="text-xs text-gray-500">Project</dt><dd class="mt-1 font-medium text-gray-900"><a href="{{ route('projects.show', $task->project) }}" class="text-indigo-700 hover:text-indigo-900">{{ $task->project->name }}</a></dd></div>
                             <div><dt class="text-xs text-gray-500">Assigned employee</dt><dd class="mt-1 font-medium text-gray-900">{{ $task->assignees->pluck('name')->join(', ') ?: 'Unassigned' }}</dd></div>
                             <div><dt class="text-xs text-gray-500">Deadline</dt><dd class="mt-1 font-medium text-gray-900">{{ $task->deadline?->format('M d, Y') ?? 'Not set' }}</dd></div>
-                            <div><dt class="text-xs text-gray-500">Estimated hours</dt><dd class="mt-1 font-medium text-gray-900">{{ $task->estimated_hours ?? 'Not set' }}</dd></div>
-                            <div><dt class="text-xs text-gray-500">Actual hours</dt><dd class="mt-1 font-medium text-gray-900">{{ number_format($task->actual_hours, 2) }}</dd></div>
+                            <div><dt class="text-xs text-gray-500">Estimated hours</dt><dd class="mt-1 font-medium text-gray-900">{{ $timeSummary['estimated_hours'] === null ? 'Not set' : number_format($timeSummary['estimated_hours'], 2).' h' }}</dd></div>
+                            <div><dt class="text-xs text-gray-500">Actual hours</dt><dd class="mt-1 font-medium text-gray-900">{{ number_format($timeSummary['actual_hours'], 2) }} h</dd></div>
+                            @if ($timeSummary['variance_hours'] !== null)
+                                <div>
+                                    <dt class="text-xs text-gray-500">Variance</dt>
+                                    <dd class="mt-1 font-semibold {{ $timeSummary['is_overrun'] ? 'text-red-700' : 'text-green-700' }}">{{ $timeSummary['variance_hours'] > 0 ? '+' : '' }}{{ number_format($timeSummary['variance_hours'], 2) }} h
+                                        @if ($timeSummary['is_overrun']) <span class="ml-1 text-xs font-medium">Over estimate</span> @endif
+                                    </dd>
+                                </div>
+                            @endif
                             <div><dt class="text-xs text-gray-500">Created date</dt><dd class="mt-1 font-medium text-gray-900">{{ $task->created_at?->format('M d, Y g:i A') }}</dd></div>
                             <div><dt class="text-xs text-gray-500">Completion date</dt><dd class="mt-1 font-medium text-gray-900">{{ $task->completed_at?->format('M d, Y g:i A') ?? 'Not completed' }}</dd></div>
                         </dl>

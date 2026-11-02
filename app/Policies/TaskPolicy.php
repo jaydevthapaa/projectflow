@@ -212,4 +212,24 @@ class TaskPolicy
         return $user->hasRole('Employee')
             && $task->assignees()->whereKey($user->getKey())->exists();
     }
+
+    /** Employees may track time only against their own active assignments. */
+    public function trackTime(User $user, Task $task): bool
+    {
+        if (
+            ! $user->is_active
+            || ! $user->hasRole('Employee')
+            || ! $user->can('manage time entries')
+            || $task->status !== TaskStatus::InProgress
+            || ! $task->project
+            || ! $this->view($user, $task)
+        ) {
+            return false;
+        }
+
+        return $task->assignees()
+            ->whereKey($user->getKey())
+            ->exists();
+    }
+
 }

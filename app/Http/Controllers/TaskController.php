@@ -10,7 +10,9 @@ use App\Models\ActivityLog;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\TimeEntry;
 use App\Services\TaskStatusService;
+use App\Services\TimeEntryService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +23,8 @@ use Illuminate\Validation\Rule;
 class TaskController extends Controller
 {
     public function __construct(
-        private readonly TaskStatusService $statusService
+        private readonly TaskStatusService $statusService,
+        private readonly TimeEntryService $timeEntryService
     ) {
     }
 
@@ -204,8 +207,35 @@ class TaskController extends Controller
             $mentionableUsers = $mentionableUsers->unique('id')->sortBy('name')->values();
         }
 
+        $user = auth()->user();
+        $canViewProjectTimeEntries = Gate::allows('viewTimeEntries', $task->project);
+        $timeEntries = collect();
+
+        if ($canViewProjectTimeEntries) {
+            $timeEntries = $task->timeEntries()
+                ->with('user')
+                ->latest('started_at')
+                ->get();
+        } elseif ($user->hasRole('Employee') && $user->can('view time entries')) {
+            $timeEntries = $task->timeEntries()
+                ->where('user_id', $user->getKey())
+                ->with('user')
+                ->latest('started_at')
+                ->get();
+        }
+
+        $activeTimer = TimeEntry::query()
+            ->where('user_id', $user->getKey())
+            ->whereNull('ended_at')
+            ->with('task.project')
+            ->first();
+
         return view('tasks.show', [
             'task' => $task,
+            'timeEntries' => $timeEntries,
+            'activeTimer' => $activeTimer,
+            'canTrackTime' => Gate::allows('trackTime', $task),
+            'timeSummary' => $this->timeEntryService->varianceForTask($task),
             'allowedTransitions' => $allowedTransitions,
             'canUpdate' => Gate::allows('update', $task),
             'canDelete' => Gate::allows('delete', $task),

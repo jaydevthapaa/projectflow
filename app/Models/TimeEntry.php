@@ -18,7 +18,10 @@ class TimeEntry extends Model
         'task_id',
         'user_id',
         'started_at',
+        'ended_at',
         'break_minutes',
+        'total_minutes',
+        'notes',
     ];
 
     protected function casts(): array

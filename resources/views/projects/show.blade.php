@@ -9,6 +9,9 @@
                 <p class="mt-1 text-sm text-gray-500">Managed by {{ $project->manager?->name ?? 'Unassigned' }}</p>
             </div>
             <div class="flex flex-wrap gap-2">
+                @can('viewTimeEntries', $project)
+                    <a href="{{ route('projects.time-entries.index', $project) }}" class="rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Time entries</a>
+                @endcan
                 @can('update', $project)
                     <a href="{{ route('projects.edit', $project) }}" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Edit project</a>
                 @endcan

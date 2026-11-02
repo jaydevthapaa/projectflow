@@ -25,6 +25,11 @@
                             {{ __('Tasks') }}
                         </x-nav-link>
                     @endcan
+                    @can('viewAny', \App\Models\TimeEntry::class)
+                        <x-nav-link :href="route('my-time')" :active="request()->routeIs('my-time')">
+                            {{ __('My Time') }}
+                        </x-nav-link>
+                    @endcan
                     @can('viewAny', \App\Models\TaskSubmission::class)
                         <x-nav-link :href="route('approvals.pending')" :active="request()->routeIs('approvals.*')">
                             {{ __('Pending Approvals') }}
@@ -93,6 +98,11 @@
             @can('viewAny', \App\Models\Task::class)
                 <x-responsive-nav-link :href="route('tasks.index')" :active="request()->routeIs('tasks.*')">
                     {{ __('Tasks') }}
+                </x-responsive-nav-link>
+            @endcan
+            @can('viewAny', \App\Models\TimeEntry::class)
+                <x-responsive-nav-link :href="route('my-time')" :active="request()->routeIs('my-time')">
+                    {{ __('My Time') }}
                 </x-responsive-nav-link>
             @endcan
             @can('viewAny', \App\Models\TaskSubmission::class)

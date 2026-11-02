@@ -1,0 +1,17 @@
+PROJECTFLOW PHASE 7 – APPLY INSTRUCTIONS
+
+1. Back up the current Phase 6 project.
+2. Extract this ZIP into the ProjectFlow root and merge files.
+3. Review .env and set APP_TIMEZONE=Asia/Kathmandu for Nepal local time.
+4. Run:
+
+   composer dump-autoload
+   php artisan optimize:clear
+   php artisan migrate
+   php artisan route:list --name=time
+   php artisan test
+   npm run build
+
+Do not run php artisan migrate:fresh.
+
+Phase 7 reuses time_entries and adds a nullable notes column plus an index. Actual task hours are calculated from finalized entries. Run a real MySQL/InnoDB concurrency check before production; the default Pest suite uses SQLite in memory.
