@@ -1,0 +1,31 @@
+PROJECTFLOW PHASE 12 – APPLY STEPS
+
+1. Back up the project and database.
+2. Extract this overlay into the ProjectFlow root and overwrite matching files.
+3. Update the Composer lock file and install report export packages:
+
+   composer update maatwebsite/excel barryvdh/laravel-dompdf
+   composer dump-autoload
+   composer check-platform-reqs
+
+4. Clear caches and apply additive indexes:
+
+   php artisan optimize:clear
+   php artisan migrate
+
+5. Verify routes, automated tests and frontend assets:
+
+   php artisan route:list --name=reports
+   php artisan test
+   npm run build
+
+6. Open /reports and test all three report pages and CSV/Excel/PDF exports
+   as Super Admin, Manager and Viewer. Confirm Employees receive 403.
+
+Do NOT run migrate:fresh. Existing data must be preserved.
+
+REPORT NOTES
+- Task date filters use tasks.created_at; logged-hour date filters use time_entries.started_at.
+- Manager rows are scoped to projects where manager_id equals the signed-in Manager.
+- PDF output is limited to 2,000 report rows; use CSV/Excel for larger reports.
+- The Excel export uses FromQuery chunks; the CSV exporter streams 500-row chunks.
