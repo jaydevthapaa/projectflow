@@ -40,6 +40,11 @@
                             {{ __('Activity Logs') }}
                         </x-nav-link>
                     @endcan
+                    @can('view reports')
+                        <x-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">
+                            {{ __('Reports') }}
+                        </x-nav-link>
+                    @endcan
                 </div>
             </div>
 
@@ -128,6 +133,11 @@
             @can('viewAny', \App\Models\ActivityLog::class)
                 <x-responsive-nav-link :href="route('admin.activity-logs.index')" :active="request()->routeIs('admin.activity-logs.*')">
                     {{ __('Activity Logs') }}
+                </x-responsive-nav-link>
+            @endcan
+            @can('view reports')
+                <x-responsive-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">
+                    {{ __('Reports') }}
                 </x-responsive-nav-link>
             @endcan
         </div>

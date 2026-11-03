@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ReportController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -25,6 +26,21 @@ Route::get('/', function () {
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
+
+
+Route::middleware(['auth', 'can:view reports'])
+    ->prefix('reports')
+    ->name('reports.')
+    ->group(function () {
+        Route::get('/', [ReportController::class, 'index'])->name('index');
+        Route::get('/projects', [ReportController::class, 'projects'])->name('projects');
+        Route::get('/employees', [ReportController::class, 'employees'])->name('employees');
+        Route::get('/departments', [ReportController::class, 'departments'])->name('departments');
+        Route::get('/{report}/export/{format}', [ReportController::class, 'export'])
+            ->whereIn('report', ['projects', 'employees', 'departments'])
+            ->whereIn('format', ['csv', 'xlsx', 'pdf'])
+            ->name('export');
+    });
 
 Route::middleware('auth')->group(function () {
     Route::get('/search', GlobalSearchController::class)

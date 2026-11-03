@@ -1,5 +1,6 @@
-import './bootstrap';
 
+import './bootstrap';
+import './report-charts';
 import Alpine from 'alpinejs';
 
 window.Alpine = Alpine;
