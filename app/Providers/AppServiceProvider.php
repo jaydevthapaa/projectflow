@@ -43,6 +43,7 @@ use App\Listeners\RecordSuccessfulLogin;
 use App\Listeners\RecordDomainActivity;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -59,6 +60,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Password::defaults(fn () => Password::min(12)
+            ->mixedCase()
+            ->numbers()
+            ->symbols());
+
         Gate::policy(ActivityLog::class, ActivityLogPolicy::class);
         Gate::policy(Project::class, ProjectPolicy::class);
         Gate::policy(Task::class, TaskPolicy::class);

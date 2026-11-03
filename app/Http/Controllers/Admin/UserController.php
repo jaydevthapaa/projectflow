@@ -12,41 +12,44 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
+
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', User::class);
 
-        $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:255'],
-            'status' => ['nullable', Rule::in(['active', 'inactive'])],
-        ]);
+        $status = $request->query('status');
 
         $users = User::with(['roles', 'department'])
-            ->when(filled($filters['search'] ?? null), function ($query) use ($filters) {
-                $search = trim($filters['search']);
+            ->when(
+                in_array($status, ['active', 'inactive'], true),
+                function ($query) use ($status) {
+                    $query->where(
+                        'is_active',
+                        $status === 'active'
+                    );
+                }
+            )
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->string('search')->toString();
 
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%");
                 });
             })
-            ->when(isset($filters['status']), fn ($query) => $query->where(
-                'is_active',
-                $filters['status'] === 'active'
-            ))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
 
-        $status = $filters['status'] ?? '';
-
-        return view('admin.users.index', compact('users', 'status'));
+        return view('admin.users.index', compact('users'));
     }
+
 
     public function create(): View
     {
@@ -71,7 +74,7 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', Password::defaults(), 'confirmed'],
             'role' => [
                 'required',
                 Rule::exists('roles', 'name')
@@ -101,7 +104,7 @@ class UserController extends Controller
                 'user.role_changed',
                 $user,
                 ['before' => ['roles' => []], 'after' => ['roles' => [$validated['role']]]],
-                $actor->name.' assigned the '.$validated['role'].' role to '.$user->name.'.'
+                $actor->name . ' assigned the ' . $validated['role'] . ' role to ' . $user->name . '.'
             );
         });
 
@@ -152,7 +155,7 @@ class UserController extends Controller
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user->id),
             ],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'password' => ['nullable', Password::defaults(), 'confirmed'],
             'role' => [
                 'required',
                 Rule::exists('roles', 'name')
@@ -221,7 +224,7 @@ class UserController extends Controller
                     'user.role_changed',
                     $user,
                     ['before' => ['roles' => $previousRoles], 'after' => ['roles' => $currentRoles]],
-                    $actor->name.' changed the roles for '.$user->name.' from '.implode(', ', $previousRoles ?: ['none']).' to '.implode(', ', $currentRoles ?: ['none']).'.'
+                    $actor->name . ' changed the roles for ' . $user->name . ' from ' . implode(', ', $previousRoles ?: ['none']) . ' to ' . implode(', ', $currentRoles ?: ['none']) . '.'
                 );
             }
         });

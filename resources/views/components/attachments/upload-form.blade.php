@@ -1,16 +1,19 @@
-\
 @props([
     'action',
     'label' => 'Upload files',
     'compact' => false,
 ])
 
+@php($inputId = 'attachment-files-'.\Illuminate\Support\Str::uuid())
+
 <form method="POST" action="{{ $action }}" enctype="multipart/form-data" {{ $attributes->class(['mt-4 rounded-lg border border-dashed border-gray-300 p-4']) }}>
     @csrf
-    <label class="block text-sm font-semibold text-gray-800">{{ $label }}</label>
-    <p class="mt-1 text-xs text-gray-500">PDF, DOCX, XLSX, PNG, JPG or ZIP · Maximum 10 MB per file · Up to 10 files at a time</p>
+    <label for="{{ $inputId }}" class="block text-sm font-semibold text-gray-800">{{ $label }}</label>
+    <p id="{{ $inputId }}-help" class="mt-1 text-xs text-gray-500">PDF, DOCX, XLSX, PNG, JPG or ZIP · Maximum 10 MB per file · Up to 10 files at a time</p>
     <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
         <input
+            id="{{ $inputId }}"
+            aria-describedby="{{ $inputId }}-help"
             type="file"
             name="files[]"
             multiple

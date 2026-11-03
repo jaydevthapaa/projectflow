@@ -43,29 +43,24 @@
 
             <form method="GET"
                 action="{{ route('admin.users.index') }}"
-                class="mb-6 flex flex-wrap gap-2">
+                class="mb-6 flex gap-2">
 
+                <label for="user-search" class="sr-only">Search users by name or email</label>
                 <input
+                    id="user-search"
                     type="search"
                     name="search"
                     value="{{ request('search') }}"
                     placeholder="Search by name or email..."
                     class="w-full max-w-md rounded border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
 
-                <select name="status" aria-label="Filter users by status"
-                    class="rounded border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    <option value="">All account statuses</option>
-                    <option value="active" @selected(($status ?? '') === 'active')>Active users</option>
-                    <option value="inactive" @selected(($status ?? '') === 'inactive')>Inactive users</option>
-                </select>
-
                 <button
                     type="submit"
                     class="rounded bg-gray-800 px-4 py-2 text-white hover:bg-gray-700">
-                    Apply filters
+                    Search
                 </button>
 
-                @if (request()->filled('search') || request()->filled('status'))
+                @if (request('search'))
                 <a href="{{ route('admin.users.index') }}"
                     class="rounded border px-4 py-2 text-gray-700 hover:bg-gray-100">
                     Clear
@@ -74,6 +69,19 @@
             </form>
 
             <div class="overflow-x-auto rounded bg-white shadow">
+
+                @if (request()->query('status') === 'active')
+                <div class="mb-4 rounded-md bg-green-50 px-4 py-3 text-sm font-medium text-green-800"
+                    role="status">
+                    Active users
+                </div>
+                @elseif (request()->query('status') === 'inactive')
+                <div class="mb-4 rounded-md bg-gray-100 px-4 py-3 text-sm font-medium text-gray-700"
+                    role="status">
+                    Inactive users
+                </div>
+                @endif
+
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
                         <tr>

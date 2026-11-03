@@ -65,7 +65,7 @@
                             id="password"
                             name="password"
                             type="password"
-                            minlength="8"
+                            minlength="12"
                             autocomplete="new-password"
                             placeholder="Leave blank to keep current password"
                             class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
@@ -82,7 +82,7 @@
                             id="password_confirmation"
                             name="password_confirmation"
                             type="password"
-                            minlength="8"
+                            minlength="12"
                             autocomplete="new-password"
                             class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                     </div>

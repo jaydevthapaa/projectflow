@@ -1,4 +1,3 @@
-\
 <section class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-gray-200">
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>

@@ -1,4 +1,3 @@
-\
 @props([
     'attachments',
     'emptyMessage' => 'No files uploaded yet.',

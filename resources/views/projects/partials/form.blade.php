@@ -12,9 +12,9 @@
     </div>
 
     <div class="sm:col-span-2">
-        <label class="mb-1 block text-sm font-medium text-gray-700">Project manager <span class="text-red-600">*</span></label>
+        <label for="manager_id" class="mb-1 block text-sm font-medium text-gray-700">Project manager <span class="text-red-600">*</span></label>
         @if (auth()->user()->hasRole('Super Admin'))
-            <select name="manager_id" required class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            <select id="manager_id" name="manager_id" required class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                 <option value="">Select a manager</option>
                 @foreach ($managers as $manager)
                     <option value="{{ $manager->id }}" @selected((string) old('manager_id', $project->manager_id) === (string) $manager->id)>{{ $manager->name }} ({{ $manager->email }})</option>

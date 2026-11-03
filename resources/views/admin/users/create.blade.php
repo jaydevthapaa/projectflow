@@ -65,7 +65,7 @@
                             name="password"
                             type="password"
                             required
-                            minlength="8"
+                            minlength="12"
                             autocomplete="new-password"
                             class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                         @error('password')
@@ -82,7 +82,7 @@
                             name="password_confirmation"
                             type="password"
                             required
-                            minlength="8"
+                            minlength="12"
                             autocomplete="new-password"
                             class="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                     </div>
