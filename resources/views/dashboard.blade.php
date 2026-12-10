@@ -113,27 +113,40 @@
                     </div>
                 </article>
 
-                @if (auth()->user()->can('view time entries'))
+                @if (
+                auth()->user()->can('view time entries')
+                && ! in_array($dashboardRole, ['Super Admin', 'Manager'], true)
+                )
                 <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                    <h3 class="text-base font-semibold text-gray-900">This week's time</h3>
-                    <p class="mt-1 text-sm text-gray-500">{{ $weekStart->format('M j') }} – {{ $weekEnd->format('M j, Y') }}</p>
-                    <p class="mt-4 text-3xl font-semibold tracking-tight text-gray-900">{{ number_format($metrics['weekly_hours'], 2) }} <span class="text-base font-medium text-gray-500">hours</span></p>
+
+                    <h3 class="text-base font-semibold text-gray-900">
+                        This week's time
+                    </h3>
+
+                    <p class="mt-1 text-sm text-gray-500">
+                        {{ $weekStart->format('M j') }} – {{ $weekEnd->format('M j, Y') }}
+                    </p>
+
+                    <p class="mt-4 text-3xl font-semibold tracking-tight text-gray-900">
+                        {{ number_format($metrics['weekly_hours'], 2) }}
+                        <span class="text-base font-medium text-gray-500">hours</span>
+                    </p>
+
                     <p class="mt-2 text-xs text-gray-500">
                         @if ($dashboardRole === 'Employee')
                         Your finalized time entries.
-                        @elseif ($dashboardRole === 'Manager')
-                        Finalized time entries across your managed projects.
                         @elseif ($dashboardRole === 'Viewer')
-                        Organization-wide finalized time entries.
-                        @else
                         Organization-wide finalized time entries.
                         @endif
                     </p>
+
                     @if ($dashboardRole === 'Employee')
-                    <a href="{{ route('my-time') }}" class="mt-5 inline-flex text-sm font-medium text-indigo-600 hover:text-indigo-800">Open My Time</a>
-                    @elseif (in_array($dashboardRole, ['Super Admin', 'Manager'], true))
-                    <a href="{{ route('my-time') }}" class="mt-5 inline-flex text-sm font-medium text-indigo-600 hover:text-indigo-800">Open My Time</a>
+                    <a href="{{ route('my-time') }}"
+                        class="mt-5 inline-flex text-sm font-medium text-indigo-600 hover:text-indigo-800">
+                        Open My Time
+                    </a>
                     @endif
+
                 </article>
                 @endif
             </section>

@@ -18,9 +18,7 @@ use Illuminate\Support\Facades\Gate;
 
 class TimeEntryController extends Controller
 {
-    public function __construct(private readonly TimeEntryService $timeEntryService)
-    {
-    }
+    public function __construct(private readonly TimeEntryService $timeEntryService) {}
 
     public function myTime(Request $request): View
     {
@@ -47,14 +45,14 @@ class TimeEntryController extends Controller
         $days = collect(range(0, 6))->map(function (int $offset) use ($anchor, $entries): array {
             $date = $anchor->copy()->addDays($offset);
             $dayEntries = $entries->filter(
-                fn (TimeEntry $entry): bool => $entry->started_at->toDateString() === $date->toDateString()
+                fn(TimeEntry $entry): bool => $entry->started_at->toDateString() === $date->toDateString()
             )->values();
 
             return [
                 'date' => $date,
                 'entries' => $dayEntries,
                 'total_minutes' => $dayEntries->sum(
-                    fn (TimeEntry $entry): int => $this->timeEntryService->minutesForDisplay($entry)
+                    fn(TimeEntry $entry): int => $this->timeEntryService->minutesForDisplay($entry)
                 ),
             ];
         });
@@ -64,21 +62,30 @@ class TimeEntryController extends Controller
         });
 
         $weeklyMinutes = $entries->sum(
-            fn (TimeEntry $entry): int => (int) $entry->display_minutes
+            fn(TimeEntry $entry): int => (int) $entry->display_minutes
         );
         $activeTimer = TimeEntry::query()
             ->where('user_id', $request->user()->getKey())
             ->whereNull('ended_at')
             ->with('task.project')
             ->first();
-
         $trackableTasks = $request->user()->hasRole('Employee')
             ? Task::query()
-                ->where('status', \App\Enums\TaskStatus::InProgress->value)
-                ->whereHas('assignees', fn ($query) => $query->where('users.id', $request->user()->getKey()))
-                ->with('project')
-                ->orderBy('title')
-                ->get()
+            ->where('status', \App\Enums\TaskStatus::InProgress->value)
+
+            // Employee must be assigned to the task
+            ->whereHas('assignees', function ($query) use ($request) {
+                $query->where('users.id', $request->user()->getKey());
+            })
+
+            // Employee must also belong to the project
+            ->whereHas('project.members', function ($query) use ($request) {
+                $query->where('users.id', $request->user()->getKey());
+            })
+
+            ->with('project')
+            ->orderBy('title')
+            ->get()
             : collect();
 
         return view('time-entries.my-time', [
@@ -100,13 +107,13 @@ class TimeEntryController extends Controller
         Gate::authorize('viewProjectEntries', [TimeEntry::class, $project]);
 
         $entries = TimeEntry::query()
-            ->whereHas('task', fn ($query) => $query->where('project_id', $project->getKey()))
+            ->whereHas('task', fn($query) => $query->where('project_id', $project->getKey()))
             ->with(['task', 'user'])
             ->latest('started_at')
             ->paginate(25);
 
         $totalMinutes = TimeEntry::query()
-            ->whereHas('task', fn ($query) => $query->where('project_id', $project->getKey()))
+            ->whereHas('task', fn($query) => $query->where('project_id', $project->getKey()))
             ->whereNotNull('total_minutes')
             ->sum('total_minutes');
 
@@ -121,8 +128,11 @@ class TimeEntryController extends Controller
             $request->validated('notes')
         );
 
-        return redirect()->route('tasks.show', $task)
-            ->with('success', 'Timer started successfully.');
+        $destination = $request->validated('return_to') === 'my-time'
+            ? redirect()->route('my-time')
+            : redirect()->route('tasks.show', $task);
+
+        return $destination->with('success', 'Timer started successfully.');
     }
 
     public function stop(StopTaskTimerRequest $request, TimeEntry $timeEntry): RedirectResponse

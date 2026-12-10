@@ -15,6 +15,7 @@ class StartTaskTimerRequest extends FormRequest
     {
         return [
             'notes' => ['nullable', 'string', 'max:2000'],
+            'return_to' => ['nullable', 'in:my-time'],
         ];
     }
 }

@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use App\Services\AnalyticsService;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\View\View;
+
+class DashboardController extends Controller
+{
+    public function __construct(private readonly AnalyticsService $analytics)
+    {
+    }
+
+    public function index(Request $request): View
+    {
+        /** @var User|null $user */
+        $user = $request->user();
+
+        abort_unless($user && $user->is_active && $user->can('view analytics'), 403);
+
+        // Explicit precedence keeps multi-role accounts on the broadest
+        // authorized dashboard rather than rendering a lower-privilege view.
+        if ($user->hasRole('Super Admin')) {
+            return view('dashboards.admin', $this->cachedDashboardData(
+                $user,
+                'admin',
+                fn (): array => $this->analytics->adminDashboard()
+            ));
+        }
+
+        if ($user->hasRole('Manager')) {
+            return view('dashboards.manager', $this->cachedDashboardData(
+                $user,
+                'manager',
+                fn (): array => $this->analytics->managerDashboard($user)
+            ));
+        }
+
+        if ($user->hasRole('Employee')) {
+            return view('dashboards.employee', $this->cachedDashboardData(
+                $user,
+                'employee',
+                fn (): array => $this->analytics->employeeDashboard($user)
+            ));
+        }
+
+        if ($user->hasRole('Viewer')) {
+            return view('dashboards.viewer', $this->cachedDashboardData(
+                $user,
+                'viewer',
+                fn (): array => $this->analytics->viewerDashboard()
+            ));
+        }
+
+        abort(403, 'Your account does not have a dashboard role.');
+    }
+
+    /**
+     * Cache dashboard aggregates briefly, with an isolated key per account.
+     * The role and permission fingerprint prevents reuse after an access change.
+     * Set PROJECTFLOW_DASHBOARD_CACHE_SECONDS=0 to disable caching.
+     *
+     * @return array<string, mixed>
+     */
+    private function cachedDashboardData(User $user, string $dashboard, Closure $resolver): array
+    {
+        $ttl = max(0, (int) config('projectflow.dashboard_cache_seconds', 20));
+
+        if ($ttl === 0) {
+            return $resolver();
+        }
+
+        $roles = $user->getRoleNames()->sort()->values()->all();
+        $permissions = $user->getAllPermissions()->pluck('name')->sort()->values()->all();
+        $accessFingerprint = hash('sha256', json_encode([$roles, $permissions], JSON_THROW_ON_ERROR));
+        $updatedAt = $user->updated_at?->getTimestamp() ?? 0;
+        $key = sprintf(
+            'projectflow:dashboard:v1:%s:user:%d:updated:%d:access:%s',
+            $dashboard,
+            $user->getKey(),
+            $updatedAt,
+            $accessFingerprint
+        );
+
+        return Cache::remember($key, now()->addSeconds($ttl), $resolver);
+    }
+}
